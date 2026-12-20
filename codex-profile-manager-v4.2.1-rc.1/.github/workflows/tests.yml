@@ -1,0 +1,21 @@
+name: Source and Windows mock tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-tests:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Python tests (including self-process Windows smoke test)
+        run: python -I -B run_tests.py
+      - name: PowerShell syntax and launcher mocks
+        shell: powershell
+        run: ./tests/Test-Launcher.ps1
