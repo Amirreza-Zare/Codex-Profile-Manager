@@ -1,0 +1,18 @@
+# Changelog
+
+## 4.2.1 Public — release candidate
+
+- English-only project documentation and console labels.
+- Improved lightweight dashboard: visible vs background states, compact layout for narrow terminals, RAM indicator, timestamp and clearer action groups.
+- Added Help, shortcut regeneration and an isolated fictional interface preview. Profile actions are disabled if refreshing the registry fails.
+- Improved Memory Watch layout; core launch, profile and boost safeguards remain unchanged.
+- Added presentation mock tests; real Windows validation is still required.
+
+## 4.2.0 Public — release candidate
+
+- A separate, source-only distribution based on 4.1.2. No interpreter binaries, history tools, Sync/Restore engine, or direct remote-process environment access.
+- Kept local launch, shortcuts, profile registration, memory monitor, manual trim, opt-in Watch/Auto Boost and user-confirmed close/restart. Refuse an elevated session.
+- Profile identity now uses OS package identity, same-user/session checks, parsed arguments, verified parent/creation identity and a limited-access memory API. No raw command lines in the UI JSON bridge.
+- Replaced destructive registration removal with metadata-only removal; new isolated config requires explicit acknowledgment; existing configuration is not rewritten. Legacy pending recovery blocks action.
+- Removed email prompt and shortcut email descriptions. Source archive and repository allowlist exclude runtime and personal files.
+- Added documentation, GitHub Windows CI, privacy/security guide and mock/registry/API smoke tests. Live Windows app validation still required before stable release; no project license selected.

@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a non-security problem using synthetic data.
+body:
+  - type: markdown
+    attributes:
+      value: Do not include account details, real profile IDs, credentials, actual command lines, databases, chat histories or login screenshots. Report vulnerabilities privately as described in SECURITY.md.
+  - type: input
+    id: versions
+    attributes:
+      label: Manager, Windows, Python and Codex versions
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps (synthetic or redacted)
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
