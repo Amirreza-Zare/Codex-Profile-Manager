@@ -19,6 +19,10 @@ _CODEX_NAMES = (
     "codex-aarch64-pc-windows-msvc.exe",
     "codex-app-server.exe",
     "codex-app-server-daemon.exe",
+    "codex-code-mode-host.exe",
+    "codex-computer-use-swift.exe",
+    "extension-host.exe",
+    "node_repl.exe",
 )
 
 def _command_line(text: str) -> list[str]:

@@ -1,4 +1,32 @@
 ﻿# Local memory controls. No automatic process termination.
+function Stop-BackgroundProfile($entry, $identity) {
+    if ($identity -cnotmatch '^[0-9a-f]{64}$') { throw 'Refresh profile status before stopping.' }
+    $mutex = [System.Threading.Mutex]::new($false, ('Local\CodexProfileManager.Launch.' + $entry.Id.ToLowerInvariant()))
+    $locked = $false
+    try {
+        try { $locked = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $locked = $true }
+        if (-not $locked) { throw 'Another action is running for this profile. Retry shortly.' }
+        $null = Invoke-ManagerEngine -CommandArgs @('manageable','--profile',$entry.Id)
+        Invoke-ManagerEngine -CommandArgs @('stop-background','--profile',$entry.Id,'--expected',$identity)
+    } finally {
+        if ($locked) { $mutex.ReleaseMutex() }
+        $mutex.Dispose()
+    }
+}
+
+function Show-BackgroundStop($snapshot) {
+    $entry = Select-V4Profile 'STOP BACKGROUND PROFILE'
+    if (-not $entry) { return }
+    $row = $snapshot.profiles | Where-Object { $_.id -ceq $entry.Id }
+    if ($row.state -ne 'background' -or $row.partial -or $row.roots -ne 1) {
+        throw 'Only a verified background profile can be stopped. Close the window and refresh first.'
+    }
+    Write-Host "Stop '$($entry.Name)' and its $($row.count) verified processes? Unfinished work can be lost." -ForegroundColor Yellow
+    if ((Read-Host 'Type STOP to confirm') -cne 'STOP') { return }
+    $result = Stop-BackgroundProfile $entry $row.identity
+    Write-Host "Confirmed exit of $($result.exited) processes." -ForegroundColor Green
+}
+
 function Get-MemoryDashboard {
     try { return (Invoke-ManagerEngine -CommandArgs @('memory-report')) }
     catch { Write-Host "Memory unavailable: $($_.Exception.Message)" -ForegroundColor Yellow; return $null }

@@ -1,0 +1,108 @@
+# WPF tests run without displaying a window. No real manager operation or profile is used.
+$ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent $PSScriptRoot) 'Desktop.ps1') -Preview -NoShow
+$script:passed = 0
+function Check($condition, $description) {
+    if (-not $condition) { throw $description }
+    $script:passed++
+    Write-Host "PASS $description"
+}
+function Click-Control($control) {
+    if (-not $control.IsEnabled) { throw "Disabled control $($control.Name)" }
+    $control.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+}
+function Check-Render($width,$height) {
+    $size = [Windows.Size]::new($width,$height)
+    $ui.Frame.Measure($size)
+    $ui.Frame.Arrange([Windows.Rect]::new($size))
+    $ui.Frame.UpdateLayout()
+    $image = [Windows.Media.Imaging.RenderTargetBitmap]::new($width,$height,96,96,[Windows.Media.PixelFormats]::Pbgra32)
+    $image.Render($ui.Frame)
+    Check ($ui.Rows.ActualWidth -gt 680 -and $ui.ListArea.ActualHeight -gt 100) "Dashboard renders $width x $height"
+}
+Check ($ui.Rows.Children.Count -eq 3) 'Three sample profiles'
+Check ($ui.Rows.Children[1].FindName('Stop').IsEnabled) 'Stop available for a known background group'
+Check ($ui.Rows.Children[2].FindName('Stop').Visibility -eq 'Collapsed') 'Stop hidden for a visible desktop'
+Check ($ui.Rows.Children[0].FindName('Stop').Visibility -eq 'Collapsed') 'Stop hidden when desktop absent'
+Check-Render 1030 706
+Click-Control $ui.Background
+Check ($ui.Rows.Children.Count -eq 1) 'Background filter'
+Click-Control $ui.Rows.Children[0].FindName('Stop')
+Check ($pendingDialog.Action -eq 'Stop' -and $ui.DialogTitle.Text.Contains('Account2')) 'Confirmation bound to selected profile'
+Click-Control $ui.Cancel
+Check (-not $pendingDialog -and $ui.Dashboard.IsEnabled) 'Cancellation restores dashboard'
+Click-Control $ui.Rows.Children[0].FindName('Stop')
+Click-Control $ui.Confirm
+Check ($ui.NoticeText.Text -eq $words.Demo -and -not $job) 'Preview cannot run Stop'
+Click-Control $ui.Dismiss
+Click-Control $ui.All
+Click-Control $ui.Language
+Check ($ui.Screen.FlowDirection -eq 'RightToLeft' -and $ui.AddLabel.Text -eq $Persian.Add) 'Persian layout'
+Check-Render 800 540
+Click-Control $ui.Add
+Check (-not $ui.Confirm.IsEnabled) 'Cannot add blank profile'
+$ui.LabelField.Text = 'Example'
+Check ($ui.Confirm.IsEnabled) 'Label enables create'
+Click-Control $ui.Cancel
+Click-Control $ui.Rows.Children[0].FindName('More')
+Click-Control $ui.Options.Children[0]
+Check ($pendingDialog.Action -eq 'Rename' -and $ui.LabelField.Text -eq 'Existing Codex') 'Rename uses the selected label'
+Click-Control $ui.Cancel
+Click-Control $ui.Language
+$script:model.Data.profiles[1] | Add-Member NoteProperty partial $true
+Show-Dashboard
+Check (-not $ui.Rows.Children[1].FindName('Stop').IsEnabled) 'Incomplete estimates block Stop'
+$script:model = [pscustomobject]@{Entries=@(); Data=$null}
+Show-Dashboard
+Check ($ui.Empty.Text -eq $words.First) 'Empty registrations view'
+
+# Exercise the real asynchronous bridge using a local operation stub in the worker.
+function Wait-Operation {
+    if (-not $job.Handle.AsyncWaitHandle.WaitOne(8000)) { throw 'Worker timeout' }
+    Complete-Action
+    if ($script:failedRefresh) { throw $ui.NoticeText.Text }
+}
+Start-Worker
+try {
+    $worker.SessionStateProxy.SetVariable('sample',(Get-Sample))
+    $ps = [PowerShell]::Create()
+    $ps.Runspace = $worker
+    try {
+        $null = $ps.AddScript({
+            param($dir)
+            . (Join-Path $dir 'Desktop-Operations.ps1')
+            $script:loaded = $true
+            $script:ready = $true
+            function Invoke-ManagerEngine {
+                param([string[]]$CommandArgs)
+                switch ($CommandArgs[0]) {
+                    'profiles' { $sample.Entries }
+                    'memory-report' { $sample.Data }
+                    'manageable' { return }
+                    'stop-background' {
+                        if (($CommandArgs -join '|') -cne ('stop-background|--profile|sample-2|--expected|' + ('a'*64))) {
+                            throw 'Wrong stop arguments'
+                        }
+                        return [pscustomobject]@{exited=12}
+                    }
+                    default { throw 'Unexpected operation in fixture' }
+                }
+            }
+        }).AddArgument((Split-Path -Parent $PSScriptRoot)).Invoke()
+        if ($ps.HadErrors) { throw $ps.Streams.Error[0] }
+    } finally { $ps.Dispose() }
+    $script:Preview = $false
+    Start-Action 'Refresh'
+    Wait-Operation
+    Check ($ui.Rows.Children.Count -eq 3) 'Async dashboard refresh'
+    $script:model.Data.profiles[1].identity = 'a'*64
+    Click-Control $ui.Rows.Children[1].FindName('Stop')
+    Click-Control $ui.Confirm
+    Wait-Operation
+    Check ($ui.NoticeText.Text -eq ($words.Stopped -f 12)) "Scoped stop command and result: $($ui.NoticeText.Text)"
+} finally {
+    $poll.Stop()
+    $refreshTimer.Stop()
+    $worker.Dispose()
+}
+Write-Host "$script:passed desktop checks passed."

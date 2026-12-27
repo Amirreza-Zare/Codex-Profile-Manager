@@ -1,0 +1,284 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Codex Profile Manager" Width="1030" Height="706" MinWidth="800" MinHeight="540"
+        WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+        Background="#0E0F15" Foreground="#F6F5FD" FontFamily="Segoe UI" FontSize="14"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="52" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+    <Window.Icon>
+        <DrawingImage>
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#744CED" Geometry="M1,23 L17,15 33,23 17,32 Z"/>
+                    <GeometryDrawing Brush="#9E80FF" Geometry="M1,17 L17,9 33,17 17,26 Z"/>
+                    <GeometryDrawing Brush="#D2C0FF" Geometry="M1,11 L17,3 33,11 17,20 Z"/>
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+    </Window.Icon>
+    <Window.Resources>
+        <SolidColorBrush x:Key="Hint" Color="#A5A6BC"/>
+        <LinearGradientBrush x:Key="Purple" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#9271FF" Offset="0"/>
+            <GradientStop Color="#7043EB" Offset="1"/>
+        </LinearGradientBrush>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#20212D"/>
+            <Setter Property="Foreground" Value="#ECECF8"/>
+            <Setter Property="BorderBrush" Value="#343646"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border CornerRadius="9" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
+                            <Border Name="Hover" CornerRadius="9" Background="Transparent"/>
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Background" Value="#18FFFFFF"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Hover" Property="BorderBrush" Value="#BFAEFF"/>
+                                <Setter TargetName="Hover" Property="BorderThickness" Value="2"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hover" Property="Background" Value="#34000000"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.48"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Button" x:Key="Plain" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#C0C0D4"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Padding" Value="11,0"/>
+        </Style>
+        <Style TargetType="Button" x:Key="Primary" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Background" Value="{StaticResource Purple}"/>
+            <Setter Property="BorderBrush" Value="#9174F8"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Caption">
+            <Setter Property="Foreground" Value="{StaticResource Hint}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="Path" x:Key="Line">
+            <Setter Property="Stroke" Value="#C6C6DA"/>
+            <Setter Property="StrokeThickness" Value="1.55"/>
+            <Setter Property="StrokeLineJoin" Value="Round"/>
+            <Setter Property="StrokeStartLineCap" Value="Round"/>
+            <Setter Property="StrokeEndLineCap" Value="Round"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Track Name="PART_Track" IsDirectionReversed="True">
+                            <Track.Thumb>
+                                <Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+                                    <Border Background="#48485D" CornerRadius="3" Margin="2,0,0,0"/>
+                                </ControlTemplate></Thumb.Template></Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Border Background="#0E0F15" BorderBrush="#2C2C3B" BorderThickness="1" Name="Frame">
+        <Grid Name="Shell">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="64"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Border BorderBrush="#242530" BorderThickness="0,0,0,1">
+                <Grid Margin="30,0,12,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Grid Width="34" Height="36">
+                            <Path Fill="#6B45DB" Data="M1,23 L17,15 33,23 17,32 Z"/>
+                            <Path Fill="#916CFF" Data="M1,17 L17,9 33,17 17,26 Z" Stroke="#0E0F15" StrokeThickness="1.5"/>
+                            <Path Fill="#C1ABFF" Data="M1,11 L17,3 33,11 17,20 Z" Stroke="#0E0F15" StrokeThickness="1.5"/>
+                        </Grid>
+                        <TextBlock FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0">Codex Profile Manager</TextBlock>
+                        <Border Name="PreviewBadge" Visibility="Collapsed" CornerRadius="6" Background="#2A2441" Margin="14,0,0,0" Padding="8,4" VerticalAlignment="Center">
+                            <TextBlock Name="PreviewText" FontSize="12" Foreground="#CBB8FF"/>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button Name="Language" Style="{StaticResource Plain}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Style="{StaticResource Line}" Data="M8,1 A7,7 0 1 0 8.01,1 M1,8 H15 M8,1 C4,4 4,12 8,15 C12,12 12,4 8,1" StrokeThickness="1.3"/>
+                                <TextBlock Name="LanguageText" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Name="Help" Style="{StaticResource Plain}" Width="40">
+                            <Path Style="{StaticResource Line}" Data="M8,1 A7,7 0 1 0 8.01,1 M6,6 C6,3 11,3.8 10,6.6 C9.5,8 8,7.5 8,9.3 M8,11.8 v0.2"/>
+                        </Button>
+                        <Border Height="22" Width="1" Background="#32323F" Margin="10,0"/>
+                        <Button Name="Minimize" Style="{StaticResource Plain}" Width="43" AutomationProperties.Name="Minimize"><Path Style="{StaticResource Line}" Data="M1,6 H12" StrokeThickness="1.2"/></Button>
+                        <Button Name="Maximize" Style="{StaticResource Plain}" Width="43" AutomationProperties.Name="Maximize or restore"><Path Style="{StaticResource Line}" Data="M1,1 H11 V11 H1 Z" StrokeThickness="1.2"/></Button>
+                        <Button Name="Quit" Style="{StaticResource Plain}" Width="43" AutomationProperties.Name="Close"><Path Style="{StaticResource Line}" Data="M1,1 L11,11 M11,1 L1,11" StrokeThickness="1.3"/></Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Grid Grid.Row="1" Name="Screen">
+                <Grid Name="Dashboard">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="80"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="58"/>
+                    </Grid.RowDefinitions>
+                    <Border Margin="30,24,30,0" CornerRadius="18" BorderThickness="1" BorderBrush="#3A3357" Height="148">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.7">
+                                <GradientStop Color="#201E35" Offset="0"/><GradientStop Color="#1C1A2C" Offset=".55"/><GradientStop Color="#261D49" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.1*"/><ColumnDefinition Width="1.23*"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="1*"/>
+                            </Grid.ColumnDefinitions>
+                            <Viewbox Grid.Column="2" Grid.ColumnSpan="2" Stretch="Fill" Margin="0,1,1,1" IsHitTestVisible="False">
+                                <Canvas Name="Ribbon" Width="420" Height="146" ClipToBounds="True">
+                                    <Canvas.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="Transparent" Offset="0"/><GradientStop Color="#10FFFFFF" Offset=".27"/>
+                                            <GradientStop Color="#EFFFFFFF" Offset=".64"/><GradientStop Color="White" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Canvas.OpacityMask>
+                                </Canvas>
+                            </Viewbox>
+                            <Grid Margin="22,0,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid Width="94" Height="94" FlowDirection="LeftToRight" Name="Ring">
+                                    <Ellipse Stroke="#37334E" StrokeThickness="8" Margin="4"/>
+                                    <Path Name="Gauge" StrokeThickness="8" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                        <Path.Stroke>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#BFA4FF" Offset="0"/><GradientStop Color="#8557FF" Offset=".54"/><GradientStop Color="#716CFD" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Path.Stroke>
+                                    </Path>
+                                    <TextBlock Name="Pressure" FontSize="23" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                </Grid>
+                                <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Name="SystemLabel" FontSize="15" Foreground="#D8D6EA"/>
+                                    <TextBlock Name="Usage" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,4" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                                    <TextBlock Name="Available" Style="{StaticResource Caption}"/>
+                                </StackPanel>
+                            </Grid>
+                            <Border Grid.Column="1" Background="#39354E" Width="1" Height="72" HorizontalAlignment="Left"/>
+                            <StackPanel Grid.Column="1" Margin="26,0,0,0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Line}" Stroke="#B8A0FF" Data="M1,2 H17 V13 H1 Z M4,5 V8 M8,5 V8 M12,5 V8 M4,13 V15 M8,13 V15 M12,13 V15" Margin="0,0,9,0"/>
+                                    <TextBlock Name="CodexLabel" FontSize="14" Foreground="#D8D6EA"/>
+                                </StackPanel>
+                                <TextBlock Name="CodexValue" Margin="0,6,0,2" FontSize="26" FontWeight="SemiBold" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                                <TextBlock Name="CodexDetail" Style="{StaticResource Caption}"/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Background="#39354E" Width="1" Height="72" HorizontalAlignment="Left"/>
+                            <StackPanel Grid.Column="2" Margin="26,0,0,0" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Line}" Stroke="#FAC170" Data="M8,1 A7.5,7.5 0 1 0 16,10 A7,7 0 0 1 8,1 Z" Margin="0,0,9,0"/>
+                                    <TextBlock Name="BackgroundLabel" FontSize="14" Foreground="#D8D6EA"/>
+                                </StackPanel>
+                                <TextBlock Name="BackgroundValue" Margin="0,6,0,2" FontSize="26" FontWeight="SemiBold" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                                <TextBlock Name="BackgroundDetail" Style="{StaticResource Caption}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Row="1" Margin="30,4,30,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Name="ProfileLabel" FontSize="24" FontWeight="SemiBold"/>
+                            <Border Background="#242335" Padding="9,3" CornerRadius="8" Margin="11,3,0,0" VerticalAlignment="Center">
+                                <TextBlock Name="Total" Foreground="#C7B5FF" FontSize="13" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                            <Border Background="#171822" BorderBrush="#292B38" BorderThickness="1" CornerRadius="10" Padding="3">
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Name="All" Style="{StaticResource Plain}" Height="32"/>
+                                    <Button Name="Running" Style="{StaticResource Plain}" Height="32"/>
+                                    <Button Name="Background" Style="{StaticResource Plain}" Height="32"/>
+                                </StackPanel>
+                            </Border>
+                            <Button Name="Add" Style="{StaticResource Primary}" Margin="16,0,0,0" Height="40">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Style="{StaticResource Line}" Stroke="White" Data="M1,7 H13 M7,1 V13" Margin="0,0,9,0"/>
+                                    <TextBlock Name="AddLabel"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <Border Grid.Row="2" Margin="30,0,30,12" Name="Notice" Background="#28233C" CornerRadius="10" Visibility="Collapsed">
+                        <DockPanel Margin="16,4,4,4">
+                            <Button DockPanel.Dock="Right" Name="Dismiss" Width="36" Height="32" Content="&#x2715;" Style="{StaticResource Plain}"/>
+                            <TextBlock Name="NoticeText" VerticalAlignment="Center" Margin="0,6" TextWrapping="Wrap" Foreground="#E8DFFD"/>
+                        </DockPanel>
+                    </Border>
+                    <Grid Grid.Row="3" Margin="30,0,22,10" Name="ListArea">
+                        <ScrollViewer Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Name="Rows" Margin="0,0,8,0"/>
+                        </ScrollViewer>
+                        <TextBlock Name="Empty" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{StaticResource Hint}"/>
+                    </Grid>
+                    <Border Grid.Row="4" BorderBrush="#252634" BorderThickness="0,1,0,0" Background="#12131B">
+                        <Grid Margin="25,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button Name="Refresh" Style="{StaticResource Plain}" Width="38" Padding="0">
+                                    <Path Style="{StaticResource Line}" Stroke="#B4A1FF" Data="M15,7 A7,7 0 1 0 14,12 M15,2 V7 H10"/>
+                                </Button>
+                                <TextBlock Name="Updated" Style="{StaticResource Caption}" Margin="5,0,0,0"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Name="Shortcuts" Style="{StaticResource Plain}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Style="{StaticResource Line}" Data="M8,2 H2 V16 H16 V10 M8,10 L17,1 M11,1 H17 V7" Margin="0,0,9,0"/>
+                                        <TextBlock Name="ShortcutLabel"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button Name="Tools" Style="{StaticResource Plain}" Margin="10,0,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Style="{StaticResource Line}" Data="M1,2 H19 V16 H1 Z M5,6 L8,9 5,12 M11,12 H15" FlowDirection="LeftToRight" Margin="0,0,9,0"/>
+                                        <TextBlock Name="ToolsLabel"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+                <Border Name="Overlay" Background="#B006060E" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle">
+                    <Border CornerRadius="18" Background="#1B1C28" BorderThickness="1" BorderBrush="#3F4054" Width="442" VerticalAlignment="Center" Padding="26">
+                        <StackPanel>
+                            <TextBlock Name="DialogTitle" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                            <TextBlock Name="DialogBody" TextWrapping="Wrap" Foreground="#C6C6D9" LineHeight="24" Margin="0,12,0,0"/>
+                            <Border Name="Field" Background="#10111B" CornerRadius="8" Margin="0,18,0,0" BorderBrush="#8168DC" BorderThickness="1">
+                                <TextBox Name="LabelField" MaxLength="64" CaretBrush="White" Background="Transparent" Foreground="White" BorderThickness="0" Padding="10" FontSize="16"/>
+                            </Border>
+                            <StackPanel Name="Options" Margin="0,8,0,0"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+                                <Button Name="Cancel" MinWidth="86" Margin="0,0,10,0"/>
+                                <Button Name="Confirm" Style="{StaticResource Primary}" MinWidth="105"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

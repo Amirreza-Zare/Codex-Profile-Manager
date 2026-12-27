@@ -19,3 +19,6 @@ jobs:
       - name: PowerShell syntax and launcher mocks
         shell: powershell
         run: ./tests/Test-Launcher.ps1
+      - name: WPF preview and background operations
+        shell: powershell
+        run: ./tests/Test-Desktop.ps1

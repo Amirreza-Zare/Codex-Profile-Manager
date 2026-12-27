@@ -98,6 +98,7 @@ function Write-MainCommands {
     Write-Host '  [1..n] Open profile   [M] Manage profiles   [S] Shortcuts'
     Write-Host '  [B] Memory Boost     [W] Memory Watch'
     Write-Host '  [C] Close profile    [X] Restart profile'
+    Write-Host '  [K] Stop background profile and verified helpers'
     Write-Host ''
     Write-Host '  [F] Refresh          [H] Help              [Q] Quit'
 }
@@ -117,6 +118,7 @@ function Show-ManagerHelp {
     Write-Host ''
     Write-Host '  Shortcuts: use S to regenerate links in this launcher folder.'
     Write-Host '  Close/Restart: save work first. Forced close requires confirmation.'
+    Write-Host '  Stop: ends the verified background group, including its known helpers.'
     Write-Host '  Manage: add, rename or remove a registration, not its stored data.'
 }
 

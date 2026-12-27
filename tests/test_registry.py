@@ -90,6 +90,6 @@ class RegistryTests(unittest.TestCase):
 
     def test_no_sensitive_cli_actions(self):
         choices=next(a.choices for a in parser()._actions if a.dest=='command')
-        self.assertEqual(set(choices),{'init','profiles','memory-report','launchable','manageable','desktop-roots','memory-boost','remove-profile','rename-profile','add-profile'})
+        self.assertEqual(set(choices),{'init','profiles','memory-report','launchable','manageable','desktop-roots','memory-boost','stop-background','remove-profile','rename-profile','add-profile'})
 
 if __name__=='__main__': unittest.main()

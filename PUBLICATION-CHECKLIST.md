@@ -10,6 +10,8 @@ This source archive is a publication candidate, not an already published or Wind
 
 ## Repository owner must complete
 
+For the desktop preview, also test the Persian and English layouts. With two disposable profiles, close one window, cancel Stop once, then confirm Stop. Check that the selected processes exit, the other window stays usable and reopening restores the original profile. Reopen a window during confirmation to check refusal on changed state.
+
 1. Use a **new private** repository, not a working folder from the old version. Extract source, inspect changes and `git status --short`, and verify no unrelated files or Git history are included. Enable appropriate GitHub secret scanning/push protection and private vulnerability reporting when available. Do not force-add ignored files.
 2. Run the GitHub Actions Windows workflow and inspect every result (PowerShell AST/mock checks, Python tests and Win32 self-process smoke). A green CI does not test Codex Desktop itself.
 3. On a normal Windows user and disposable authorized profile: install trusted Python, confirm the version, fictional interface preview, narrow and wide dashboard layout, Help, and shortcut regeneration; open native and isolated desktop(s), close/reopen one while the other stays open, verify background state and memory estimates, test manual Boost, opt-in Watch/Auto Boost then quit Watch, decline and confirm Close/Restart, and verify login/history are unchanged. Test denied permissions and app updates. Do not use valuable unfinished work. Record real results in the release notes.

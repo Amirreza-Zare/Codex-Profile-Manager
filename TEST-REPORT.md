@@ -1,20 +1,16 @@
-# Test report — Public Edition 4.2.1
+# Desktop preview test report
 
-## Scope
+This local build is based on Public 4.2.1. The checks below were run on Windows using Python 3.13 and Windows PowerShell 5.1.
 
-This is a source release candidate, not an independently audited or Windows-certified application. This update focuses on the console interface, English-only project materials, shortcut regeneration, user help, and a fictional preview. The previous edition's process identity checks, file-storage consent, scoped memory trim, opt-in Auto Boost and explicit close/restart confirmations are retained. User-defined profile names and operating-system error messages may follow the user's language.
+## Results
 
-## Local validation
+- Python discovered 41 tests. 40 passed. The symlink creation test was skipped because this Windows session lacks permission to create symbolic links.
+- All 15 PowerShell launcher checks and all 18 WPF dashboard checks passed. Coverage includes layout rendering, Persian right-to-left controls, filters, profile actions, cancellation, preview isolation, incomplete measurements and the asynchronous stop command with a mock backend.
+- The Python suite includes 15 simulated stop scenarios. A separate Windows test supplies a simulated profile group made from disposable Python processes. It exercises real process handles and termination, verifies both selected processes exit and checks that a third process stays alive.
+- The preview CMD file opened and closed the WPF window. The dashboard worker initialized a temporary registration folder and loaded two status snapshots. A read-only check on a running Codex installation verified foreground and background attribution, including recognized packaged helpers.
 
-- Linux, Python 3.13: `python3.13 -I -B run_tests.py`.
-- 25 tests discovered: **24 passed, 1 Windows-only API smoke test skipped, 0 failed**.
-- Tests cover registration, isolation, credential/database non-mutation, process ownership and visibility, memory trim limits, trend detection, Auto Boost conditions and consistent Memory Watch labels and compact/wide formatting.
-- A PowerShell mock suite includes syntax parsing, launcher restart/identity tests, screen presentation and a fictional preview. It is included for Windows and the GitHub Actions workflow.
-- Packaging uses a reviewed source allowlist. No real profile registry, credentials, history, database, generated shortcut, bundled interpreter or runtime is included. Known personal identifiers and common secret patterns were checked.
-- The Markdown documentation and report, interface labels, and included test messages are English.
+## Remaining live checks
 
-## Not verified locally
+No real Codex profile was stopped or restarted during these checks. A disposable authorized profile is still needed to verify the complete sign-in, launch, close, stop, restart and helper shutdown lifecycle on each supported package version. Check that unrelated work remains open. See PUBLICATION-CHECKLIST.md before distribution.
 
-Real Windows PowerShell rendering, the packaged Codex Desktop launch/reopen flow, and the Windows-specific API smoke test were not executed here. The CI workflow is provided but has not been run on GitHub. Test on a normal Windows user and disposable authorized profile before publishing as stable, following `PUBLICATION-CHECKLIST.md`.
-
-No project license was selected. No publication or security certification is implied.
+The GitHub workflow was updated. No remote CI result or independent audit is claimed.

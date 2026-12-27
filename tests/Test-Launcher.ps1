@@ -1,7 +1,7 @@
 ﻿# Mock scenarios only; no real Codex profile or process is modified.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-foreach ($name in @('Codex-Profile-Manager.ps1','Profile-Launch.ps1','Public-Menu.ps1','Memory-Menu.ps1','Console-UI.ps1')) {
+foreach ($name in @('Codex-Profile-Manager.ps1','Manager-Core.ps1','Profile-Launch.ps1','Public-Menu.ps1','Memory-Menu.ps1','Console-UI.ps1','Desktop.ps1','Desktop-Operations.ps1','Desktop-Strings.ps1')) {
     $tokens=$null; $errors=$null
     $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root $name),[ref]$tokens,[ref]$errors)
     if (@($errors).Count) { throw "PowerShell parse error in ${name}: $($errors[0].Message)" }

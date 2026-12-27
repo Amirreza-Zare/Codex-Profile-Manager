@@ -260,6 +260,11 @@ def _read_member(k, member, trim=False):
         k.CloseHandle(handle)
 
 
+def group_identity(members):
+    pairs = sorted((m.pid, m.creation) for m in members)
+    return hashlib.sha256(repr(pairs).encode()).hexdigest() if members else ''
+
+
 def _collect(profiles):
     k = _kernel()
     rows, uncertain = _rows(k)
@@ -274,7 +279,7 @@ def _collect(profiles):
         members = groups[profile.id]
         roots = [m for m in members if m.root]
         state = ('unknown' if uncertain else 'absent') if not roots else (
-            'unknown' if visible is None else 'running' if any(m.pid in visible for m in members if m.trimmable) else 'background')
+            'unknown' if visible is None else 'running' if any(m.pid in visible for m in members) else 'background')
         working = private = desktop_working = 0
         cpu = 0.0
         failed = 0
@@ -290,7 +295,7 @@ def _collect(profiles):
             if member.trimmable:
                 desktop_working += value['working']
         # Only a stable, complete set is eligible for trend/auto analysis.
-        identity = hashlib.sha256(repr(sorted((m.pid, m.creation) for m in members)).encode()).hexdigest() if members else ''
+        identity = group_identity(members)
         reports.append({'id': profile.id, 'state': state, 'working': working, 'private': private,
                         'desktop_working': desktop_working, 'cpu': cpu, 'identity': identity,
                         'count': len(members), 'measured': len(members)-failed, 'partial': bool(failed or uncertain), 'roots': len(roots)})
