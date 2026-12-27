@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased — Desktop preview
+## 4.3.0 Public — stable
 
 - Made the WPF dashboard the default launcher with English and Persian layouts, filters, a RAM summary and periodic refresh. The console is still available from the dashboard or through `/console`.
 - Added confirmed Stop for windowless profiles and console command K. It verifies group identity, holds handles through exit checks and skips detached programs.
 - Included more same-package helpers in profile attribution. Added WPF tests, simulated stop scenarios and a Windows test using disposable Python processes.
+- Verified cancellation and confirmed Stop with two live profiles on Windows. The other profile kept its original window and remained responsive. The Stop implementation is unchanged from 4.3.0 RC1.
 
 ## 4.2.1 Public — release candidate
 

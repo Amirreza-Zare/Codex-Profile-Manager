@@ -124,7 +124,7 @@ function Show-ManagerHelp {
 
 function Show-ConsolePreview {
     # Fictional profiles only; safe to display without Python, Codex or a registry.
-    Write-ConsoleTitle 'CODEX PROFILE MANAGER  v4.2.1 Public' 'Interface preview - fictional data'
+    Write-ConsoleTitle 'CODEX PROFILE MANAGER  v4.3.0 Public' 'Interface preview - fictional data'
     $entries=@(
         [pscustomobject]@{Id='demo-main';Name='Existing Codex'},
         [pscustomobject]@{Id='demo-other';Name='Account 2'},

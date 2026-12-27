@@ -1,6 +1,6 @@
 # GitHub publication checklist
 
-This source archive is a publication candidate, not an already published or Windows-certified release.
+Use this checklist for future releases. See [the test report](TEST-REPORT.md) for checks completed on 4.3.0.
 
 ## Prepared in this package
 
@@ -10,7 +10,7 @@ This source archive is a publication candidate, not an already published or Wind
 
 ## Repository owner must complete
 
-For the desktop preview, also test the Persian and English layouts. With two disposable profiles, close one window, cancel Stop once, then confirm Stop. Check that the selected processes exit, the other window stays usable and reopening restores the original profile. Reopen a window during confirmation to check refusal on changed state.
+Test the Persian and English layouts. With two disposable profiles, close one window, cancel Stop once, then confirm Stop. Check that the selected processes exit, the other window stays usable and reopening restores the original profile. Reopen a window during confirmation to check refusal on changed state.
 
 1. Use a **new private** repository, not a working folder from the old version. Extract source, inspect changes and `git status --short`, and verify no unrelated files or Git history are included. Enable appropriate GitHub secret scanning/push protection and private vulnerability reporting when available. Do not force-add ignored files.
 2. Run the GitHub Actions Windows workflow and inspect every result (PowerShell AST/mock checks, Python tests and Win32 self-process smoke). A green CI does not test Codex Desktop itself.
@@ -18,4 +18,4 @@ For the desktop preview, also test the Persian and English layouts. With two dis
 4. Resolve original author permission/attribution and the project license decision separately (not included in this requested work). Verify any added third-party distribution terms. Do not claim OpenAI endorsement or unlimited usage.
 5. After these gates pass, publish the reviewed source as a prerelease first. Promote to stable only after real Windows verification. Supply checksums for release archives; do not distribute unverified binaries. Do not publish actual AppData/.codex files, generated shortcuts, snapshots, or logs.
 
-Security review is source-level and scoped; independent audit, real Windows app tests, repository settings and owner permissions are not completed here.
+The [test report](TEST-REPORT.md) describes the scope of live Windows verification. Repository settings, licensing and independent security review are separate from functional tests.

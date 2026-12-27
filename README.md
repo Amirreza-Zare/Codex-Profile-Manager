@@ -2,7 +2,7 @@
 
 Manage local Codex Desktop profiles on Windows. Open the window you need, see how much RAM each profile uses, and stop a background profile when you finish working.
 
-[Installation](#requirements-and-installation) · [Stop a background profile](#stop-a-background-profile) · [Console shortcuts](#console-shortcuts) · [نمای فارسی](docs/screenshots/dashboard-fa.png)
+**[Download v4.3.0 for Windows](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/download/v4.3.0/Codex-Profile-Manager-v4.3.0-Windows.zip)** · [Installation](#requirements-and-installation) · [Stop a background profile](#stop-a-background-profile) · [Console shortcuts](#console-shortcuts) · [نمای فارسی](docs/screenshots/dashboard-fa.png)
 
 ![English dashboard showing system RAM, an inactive profile, a background profile with a Stop button, and a running profile](docs/screenshots/dashboard-en.png)
 
@@ -19,7 +19,7 @@ Manage local Codex Desktop profiles on Windows. Open the window you need, see ho
 
 </details>
 
-## What's new in the desktop preview
+## What's new in 4.3.0
 
 | Feature | How to use it |
 |---|---|
@@ -30,7 +30,7 @@ Manage local Codex Desktop profiles on Windows. Open the window you need, see ho
 | Profile tools | Use **Add profile** to create an isolated profile. The **…** menu offers rename, close window, trim memory and registration removal when applicable. **Shortcuts** creates launcher links. |
 | Automatic refresh | The dashboard checks status every 20 seconds while open. It pauses when minimized, during a dialog or while an action runs. Press **F5** to refresh immediately. |
 
-This independent preview builds on Public 4.2.1. The MSIX launch arrangement is unofficial and can change between Codex versions. See the [Windows test report](TEST-REPORT.md) for what has been verified.
+Version 4.3.0 is the first stable release with the WPF dashboard. In a live Windows check, the selected background processes exited while another profile's existing window stayed responsive. See the [test report](TEST-REPORT.md) for coverage and limitations. The MSIX launch arrangement is unofficial and can change between Codex versions.
 
 ## Stop a background profile
 
