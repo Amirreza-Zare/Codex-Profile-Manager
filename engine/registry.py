@@ -11,6 +11,7 @@ import unicodedata
 import uuid
 from pathlib import Path
 from .common import SafeError, atomic_write, json_bytes, profiles_from_registry, read_json, safe
+from . import policy
 
 
 @contextmanager
@@ -124,10 +125,12 @@ def remove(root,native_home,key):
     return {'Id':key}  # Registration only: never remove stored data.
 
 
-def guard(root,native_home,key,*,launch=False):
+def guard(root,native_home,key,*,launch=False,confirmed=False):
     with manager_lock(safe(root,'v4')):
         p=lookup(root,native_home,key)
         legacy_guard(root,key)
+        if launch and policy.stopped(root,key) and not confirmed:
+            raise SafeError('This profile was stopped. Use Open and confirm reopening first.')
         if launch and p.mode=='Isolated':
             folder = safe(root,f'profiles/{key}')
             cfg = safe(folder,'codex-home/config.toml')
@@ -157,4 +160,6 @@ def guard(root,native_home,key,*,launch=False):
         active={k:v for k,v in old.items() if isinstance(v,(int,float)) and now<v<now+60}
         active[key]=now+25
         atomic_write(path,json_bytes(active))
+        if launch:
+            policy.record(root,key,False,'open')
         return {'profile':key}

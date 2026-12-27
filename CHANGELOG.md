@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.4.0 Public — stable
+
+- Remember Stop across renames and ask before reopening from the dashboard, console or current shortcuts.
+- Add an optional 60-second idle timer after the last window closes, with a tray menu, English and Persian notifications and dashboard status.
+- Delay automatic exit during active or queued work, uncertain activity and incomplete process checks. Recheck before closing a verified group.
+- Recheck idle background launches of previously stopped profiles while the monitor is enabled. Leave visible windows alone.
+- Verified a real automatic stop on Windows. The selected desktop exited and the other profile's original window stayed responsive.
+
 ## 4.3.0 Public — stable
 
 - Made the WPF dashboard the default launcher with English and Persian layouts, filters, a RAM summary and periodic refresh. The console is still available from the dashboard or through `/console`.

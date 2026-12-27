@@ -79,6 +79,10 @@ function Confirm-ProfileRestart($entry) {
 }
 
 function Stop-WindowlessProfileProcess($entry, $expected) {
+    $health = Invoke-ManagerEngine -CommandArgs @('profile-status','--profile',$entry.Id)
+    if ($health.activity -ne 'idle') {
+        throw 'A task may be running. Use Stop on the dashboard for an explicit review.'
+    }
     # Revalidate after the user responds. Do not terminate an ambiguous, changed or visible process.
     $rows = @(Get-ProfileDesktopProcesses $entry)
     if ($rows.Count -eq 0) { return }
@@ -104,8 +108,10 @@ function Write-ProfileWindowResult($entry, $state) {
     }
 }
 
-function Open-ProfileWindow($entry) {
-    $null = Invoke-ManagerEngine -CommandArgs @('launchable','--profile',$entry.Id)
+function Open-ProfileWindow($entry, $confirmed=$false) {
+    $command = @('launchable','--profile',$entry.Id)
+    if ($confirmed) { $command += '--confirm-open' }
+    $null = Invoke-ManagerEngine -CommandArgs $command
     $state = Get-ProfileWindowState $entry
     if ($state.State -in @('focused','window')) { Write-ProfileWindowResult $entry $state; return }
     if ($state.State -eq 'unknown') { throw 'The Codex process could not be inspected safely. Try again.' }
@@ -145,7 +151,15 @@ function Open-ProfileWindow($entry) {
     throw 'The selected profile was restarted, but a window has not appeared yet. No additional processes were closed. Try again shortly.'
 }
 
-function Launch-Profile($entry) {
+function Confirm-ProfileOpen($entry, $language) {
+    $shell = New-Object -ComObject WScript.Shell
+    $message = if ($language -eq 'fa') {
+        "پروفایل «$($entry.Name)» متوقف شده است. دوباره باز شود؟"
+    } else { "You stopped '$($entry.Name)'. Open this profile again?" }
+    return ($shell.Popup($message,0,'Codex Profile Manager - Resume profile',(4+32+256+4096)) -eq 6)
+}
+
+function Launch-Profile($entry, $language='en') {
     # Opening always uses fresh process metadata.
     if ($entry.Id -notmatch '^(native|[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})$') {
         throw 'Invalid profile ID.'
@@ -156,7 +170,15 @@ function Launch-Profile($entry) {
         try { $locked = $mutex.WaitOne(0) }
         catch [System.Threading.AbandonedMutexException] { $locked = $true }
         if (-not $locked) { Write-Host 'This profile is already being opened. Please wait.' -ForegroundColor Yellow; return }
-        Open-ProfileWindow $entry
+        $status = Invoke-ManagerEngine -CommandArgs @('profile-status','--profile',$entry.Id)
+        if ($status.stopped) {
+            # A shortcut or another launcher must not silently clear Stop.
+            if (-not (Confirm-ProfileOpen $entry $language)) {
+                Write-Host 'The profile is still stopped.' -ForegroundColor Yellow
+                return
+            }
+        }
+        Open-ProfileWindow $entry ([bool]$status.stopped)
     } finally {
         if ($locked) { $mutex.ReleaseMutex() }
         $mutex.Dispose()

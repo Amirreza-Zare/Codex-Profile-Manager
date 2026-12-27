@@ -85,6 +85,20 @@ $failed = $false; try { Open-ProfileWindow $second } catch { $failed = $_.Except
 Assert-Equal $failed $true 'pending restore must block launch'
 Check-Events '' 'engine guard remains effective'
 
+function Invoke-ManagerEngine {
+    param([string[]]$CommandArgs)
+    if ($CommandArgs[0] -eq 'profile-status') { return @{stopped=$true} }
+    if ($CommandArgs[0] -ne 'launchable' -or $CommandArgs -notcontains '--confirm-open') { throw 'Unexpected launch' }
+    $script:events.Add('approved')
+}
+function Confirm-ProfileOpen($entry, $language) { $script:events.Add('prompt'); return $script:approve }
+Reset-Mocks @() $false
+Launch-Profile $native
+Check-Events 'prompt' 'declining reopen leaves the profile stopped'
+Reset-Mocks @((State 'absent'))
+Launch-Profile $native
+Check-Events 'prompt|approved|start:native' 'explicit reopen launches once'
+
 . (Join-Path $root 'Console-UI.ps1')
 . (Join-Path $root 'Memory-Menu.ps1')
 Assert-Equal (Get-DisplayedProfileState ([pscustomobject]@{state='running'})) 'Window open' 'visible desktop'

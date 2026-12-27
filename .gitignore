@@ -58,3 +58,12 @@
 /docs/screenshots/*
 !/docs/screenshots/dashboard-en.png
 !/docs/screenshots/dashboard-fa.png
+!/docs/screenshots/enable-auto-stop.png
+!/docs/screenshots/busy-warning-en.png
+!/docs/screenshots/busy-warning-fa.png
+!/docs/screenshots/stopped-en.png
+!/engine/activity.py
+!/engine/policy.py
+!/engine/supervisor.py
+!/engine/tray.py
+!/tests/test_supervisor.py

@@ -245,6 +245,12 @@
                                 </Button>
                                 <TextBlock Name="Updated" Style="{StaticResource Caption}" Margin="5,0,0,0"/>
                             </StackPanel>
+                            <Button Name="Auto" HorizontalAlignment="Center" Height="34" Padding="12,0" FontSize="13">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse Name="AutoDot" Width="7" Height="7" Margin="0,1,7,0"/>
+                                    <TextBlock Name="AutoLabel"/>
+                                </StackPanel>
+                            </Button>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                 <Button Name="Shortcuts" Style="{StaticResource Plain}">
                                     <StackPanel Orientation="Horizontal">

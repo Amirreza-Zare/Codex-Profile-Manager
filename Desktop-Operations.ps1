@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Manager-Core.ps1')
 
-function Invoke-DesktopOperation($action, $key, $identity, $label) {
+function Invoke-DesktopOperation($action, $key, $identity, $label, $activity, $language) {
     $message = ''
     $amount = 0
     $problem = ''
@@ -19,11 +19,16 @@ function Invoke-DesktopOperation($action, $key, $identity, $label) {
     try {
         switch ($action) {
             'Refresh' {}
-            'Open' { Launch-Profile $entry }
+            'Open' { Launch-Profile $entry $language }
             'Stop' {
-                $result = Stop-BackgroundProfile $entry $identity
+                $result = Stop-BackgroundProfile $entry $identity $activity
                 $amount = $result.exited
                 $message = 'Stopped'
+            }
+            { $_ -in 'EnableAuto','DisableAuto' } {
+                $mode = if ($action -eq 'EnableAuto') { 'on' } else { 'off' }
+                $null = Invoke-ManagerEngine -CommandArgs @('auto-stop','--mode',$mode,'--language',$language)
+                $message = if ($mode -eq 'on') { 'AutoEnabled' } else { 'AutoDisabled' }
             }
             'Close' {
                 $null = Invoke-ManagerEngine -CommandArgs @('manageable','--profile',$entry.Id)

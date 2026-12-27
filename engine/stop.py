@@ -70,7 +70,7 @@ def _end(k, handle):
         raise SafeError('Windows refused to stop a process. Refresh to check what remains.')
 
 
-def background(profiles, key, expected):
+def background(profiles, key, expected, *, before_exit=None):
     """Caller holds the manager lock. expected identifies the group shown at confirmation."""
     k = memory._kernel()
     k.TerminateProcess.argtypes = (wt.HANDLE, wt.UINT)
@@ -85,6 +85,8 @@ def background(profiles, key, expected):
         if not all(_alive(k, h) for h in handles.values()):
             raise SafeError(_CHANGED)
         pids = set(handles)
+        if before_exit is not None:
+            before_exit()
         _check_windows(pids)
         _end(k, handles[root.pid])
         if _alive(k, handles[root.pid], 5000):

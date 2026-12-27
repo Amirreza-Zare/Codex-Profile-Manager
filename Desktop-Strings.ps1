@@ -1,5 +1,13 @@
 ﻿# Keep UTF-8 BOM for Windows PowerShell 5.1.
 $script:English = @{
+    AutoOn='Auto-stop  60s'; AutoOff='Auto-stop off'; EnableAuto='Enable auto-stop?'; DisableAuto='Turn off auto-stop?'
+    Enable='Enable'; Disable='Turn off'; Starting='Monitor starting or unavailable. Refresh to check.'
+    EnableAutoBody='A tray monitor will stay active after the dashboard closes. When the last window closes, it waits 60 idle seconds, then forcibly stops the profile. It checks local task and queue status. Active or unverified tasks delay the stop. Save unfinished work first.'
+    DisableAutoBody='This cancels all timers and exits the tray monitor. Stopped profiles still ask for confirmation before opening.'
+    AutoEnabled='Auto-stop enabled. Close the last window to start the timer.'; AutoDisabled='Auto-stop is off.'
+    Busy='Task in progress'; Unverified='Activity unknown'; Held='Stopped by manager'; Countdown='Stop in ~{0}s'
+    BusyWarning='A chat or task is active or queued. Stop will interrupt it. Cancel to let it finish.'
+    UnknownWarning='Activity could not be verified. A chat may still be running.'; Force='Stop anyway'
     Language='فارسی'; Help='Help'; Preview='Preview'
     SystemLabel='System memory'; Available='{0} available'; CodexLabel='Codex RAM'
     BackgroundLabel='Background'; ActiveCount='{0} active profiles'; ActiveOne='1 active profile'
@@ -32,6 +40,14 @@ RAM is an estimate. An asterisk marks partial results. Hover over the RAM value 
 Stop is available only for one verified background desktop. Save unfinished work first. Console tools includes Memory Watch and Restart.'
 }
 $script:Persian = @{
+    AutoOn='توقف خودکار ۶۰ ثانیه'; AutoOff='توقف خودکار خاموش'; EnableAuto='توقف خودکار فعال شود؟'; DisableAuto='توقف خودکار خاموش شود؟'
+    Enable='فعال‌سازی'; Disable='خاموش کردن'; Starting='ناظر در حال شروع یا در دسترس نیست. وضعیت را به‌روز کنید.'
+    EnableAutoBody='ناظر کنار ساعت ویندوز پس از بستن پنل هم فعال می‌ماند. با بستن آخرین پنجره و گذشت یک دقیقه بی‌کاری، پردازش‌های پروفایل به‌اجبار بسته می‌شوند. ناظر وضعیت کارها و صف محلی را بررسی می‌کند. اگر کاری فعال باشد یا وضعیت مشخص نباشد، توقف به تعویق می‌افتد. ابتدا کارتان را ذخیره کنید.'
+    DisableAutoBody='تمام زمان‌سنج‌ها لغو می‌شوند و ناظر بسته می‌شود. باز کردن پروفایل متوقف‌شده همچنان به تأیید شما نیاز دارد.'
+    AutoEnabled='توقف خودکار فعال شد. مهلت یک دقیقه با بستن آخرین پنجره شروع می‌شود.'; AutoDisabled='توقف خودکار خاموش شد.'
+    Busy='کار در جریان است'; Unverified='فعالیت نامشخص'; Held='متوقف‌شده'; Countdown='حدود {0} ثانیه تا توقف'
+    BusyWarning='گفت‌وگو یا کاری در جریان یا در صف است. برای جلوگیری از قطع آن، انصراف را انتخاب کنید.'
+    UnknownWarning='وضعیت فعالیت مشخص نیست. ممکن است گفت‌وگویی در جریان باشد.'; Force='با این حال متوقف کن'
     Language='English'; Help='راهنما'; Preview='پیش‌نمایش'
     SystemLabel='حافظهٔ سیستم'; Available='{0} آزاد'; CodexLabel='رم کدکس'
     BackgroundLabel='رم پس‌زمینه'; ActiveCount='{0} پروفایل فعال'; ActiveOne='۱ پروفایل فعال'

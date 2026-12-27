@@ -1,7 +1,7 @@
 # Independent local Codex Desktop utility. Always run as the normal Windows user.
 param([string]$ProfileId = '',[switch]$Version,[switch]$Preview)
 $ErrorActionPreference = 'Stop'
-if ($Version) { Write-Output 'Codex Profile Manager v4.3.0 Public'; return }
+if ($Version) { Write-Output 'Codex Profile Manager v4.4.0 Public'; return }
 . (Join-Path $PSScriptRoot 'Console-UI.ps1')
 if ($Preview) { Show-ConsolePreview; return }
 . (Join-Path $PSScriptRoot 'Manager-Core.ps1')
@@ -22,7 +22,7 @@ $shortcutResult=Sync-AllShortcuts
 $shortcutWarning=($shortcutResult.Failed -gt 0)
 :MenuLoop while ($true) {
     if (-not [Console]::IsOutputRedirected) { Clear-Host }
-    Write-ConsoleTitle 'CODEX PROFILE MANAGER  v4.3.0 Public' 'Local Windows utility | Independent and unofficial'
+    Write-ConsoleTitle 'CODEX PROFILE MANAGER  v4.4.0 Public' 'Local Windows utility | Independent and unofficial'
     if (-not [Console]::IsOutputRedirected) { Write-Progress -Activity 'Refreshing local profiles and memory' -Status 'Reading local status' }
     $registryReady=$true
     try { Refresh-Registrations } catch {

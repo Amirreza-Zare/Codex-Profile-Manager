@@ -106,6 +106,20 @@ function New-ProfileRow($entry,$stat,$index) {
     $name.Text = $entry.Name
     $name.ToolTip = $entry.Name
     $row.FindName('Kind').Text = $words[$entry.Mode]
+    $detail = $row.FindName('Kind')
+    if ($state -eq 'absent' -and $stat.stopped) {
+        $detail.Text = $words.Held
+        $detail.Foreground = '#C7AEFF'
+    }
+    if ($state -eq 'background') {
+        if ($stat.activity -in 'busy','unknown') {
+            $detail.Text = if ($stat.activity -eq 'busy') { $words.Busy } else { $words.Unverified }
+            $detail.Foreground = '#FBC16B'
+        } elseif ($null -ne $stat.timer) {
+            $detail.Text = $words.Countdown -f $stat.timer
+            $detail.Foreground = '#C7AEFF'
+        }
+    }
     $palette = @(
         @('#433271','#322451','#D6C7FF'),
         @('#613959','#3D2449','#FFBBDB'),
@@ -161,6 +175,10 @@ function New-ProfileRow($entry,$stat,$index) {
 
 function Show-Dashboard {
     $data = $model.Data
+    $auto = [bool]$data.automatic.enabled
+    $ui.AutoLabel.Text = if ($auto) { $words.AutoOn } else { $words.AutoOff }
+    $ui.AutoDot.Fill = if (-not $auto) { '#A6A7B9' } elseif ($data.automatic.running) { '#61DFB1' } else { '#FBC16B' }
+    $ui.Auto.ToolTip = if ($auto -and -not $data.automatic.running) { $words.Starting } elseif ($auto) { $words.DisableAutoBody } else { $words.EnableAutoBody }
     $ui.Total.Text = [string]$model.Entries.Count
     Set-Gauge $data.system.pressure
     $ui.Usage.Text = '--'
@@ -258,7 +276,14 @@ function Show-Dialog($action, $target=$null) {
             $ui.DialogTitle.Text = $words.StopTitle -f $entry.Name
             $ui.DialogBody.Text = $words.StopBody -f $target.Stat.count
             $ui.Confirm.Content = $words.StopConfirm
+            if ($target.Stat.activity -in 'busy','unknown') {
+                $warning = if ($target.Stat.activity -eq 'busy') { $words.BusyWarning } else { $words.UnknownWarning }
+                $ui.DialogBody.Text = $warning + [Environment]::NewLine + [Environment]::NewLine + $ui.DialogBody.Text
+                $ui.Confirm.Content = $words.Force
+            }
         }
+        'EnableAuto' { $ui.Confirm.Content = $words.Enable }
+        'DisableAuto' { $ui.Confirm.Content = $words.Disable }
         'Add' { $ui.Confirm.Content = $words.Create }
         default { $ui.DialogTitle.Text = $words[$action] + '  /  ' + $entry.Name }
     }
@@ -305,14 +330,14 @@ function Start-Action($action, $target=$null, $label='', $automatic=$false) {
     $pipeline.Runspace = $worker
     # The script is constant. Labels and profile metadata are always separate arguments.
     [void]$pipeline.AddScript({
-        param($directory,$operation,$key,$expected,$newName)
+        param($directory,$operation,$key,$expected,$newName,$activity,$language)
         $ErrorActionPreference = 'Stop'
         if (-not $script:loaded) {
             . (Join-Path $directory 'Desktop-Operations.ps1')
             $script:loaded = $true
         }
-        Invoke-DesktopOperation $operation $key $expected $newName
-    }).AddArgument($PSScriptRoot).AddArgument($action).AddArgument($target.Entry.Id).AddArgument($target.Stat.identity).AddArgument($label)
+        Invoke-DesktopOperation $operation $key $expected $newName $activity $language
+    }).AddArgument($PSScriptRoot).AddArgument($action).AddArgument($target.Entry.Id).AddArgument($target.Stat.identity).AddArgument($label).AddArgument($target.Stat.activity).AddArgument($Locale)
     $script:job = [pscustomobject]@{
         Pipeline=$pipeline; Handle=$pipeline.BeginInvoke(); Automatic=$automatic; Action=$action
     }
@@ -392,6 +417,9 @@ function Initialize-Desktop {
     })
     $ui.Help.Add_Click({ Show-Dialog 'Help' })
     $ui.Add.Add_Click({ Show-Dialog 'Add' })
+    $ui.Auto.Add_Click({
+        if ($model.Data.automatic.enabled) { Show-Dialog 'DisableAuto' } else { Show-Dialog 'EnableAuto' }
+    })
     $ui.Cancel.Add_Click({ Hide-Dialog })
     $ui.Confirm.Add_Click({ Confirm-Dialog })
     $ui.LabelField.Add_TextChanged({ $ui.Confirm.IsEnabled = [bool]$ui.LabelField.Text.Trim() })

@@ -55,6 +55,17 @@ Check (-not $ui.Rows.Children[1].FindName('Stop').IsEnabled) 'Incomplete estimat
 $script:model = [pscustomobject]@{Entries=@(); Data=$null}
 Show-Dashboard
 Check ($ui.Empty.Text -eq $words.First) 'Empty registrations view'
+Click-Control $ui.Auto
+Check ($pendingDialog.Action -eq 'EnableAuto') 'Auto-stop requires explicit opt-in'
+Click-Control $ui.Confirm
+Check (-not $job -and $ui.NoticeText.Text -eq $words.Demo) 'Preview cannot enable monitoring'
+Click-Control $ui.Dismiss
+$script:model=Get-Sample
+$script:model.Data.profiles[1] | Add-Member NoteProperty activity 'busy'
+Show-Dashboard
+Click-Control $ui.Rows.Children[1].FindName('Stop')
+Check ($ui.DialogBody.Text.Contains($words.BusyWarning) -and $ui.Confirm.Content -eq $words.Force) 'Busy task warning before manual Stop'
+Click-Control $ui.Cancel
 
 # Exercise the real asynchronous bridge using a local operation stub in the worker.
 function Wait-Operation {
@@ -79,6 +90,11 @@ try {
                     'profiles' { $sample.Entries }
                     'memory-report' { $sample.Data }
                     'manageable' { return }
+                    'auto-stop' {
+                        if ($CommandArgs[2] -notin 'on','off' -or $CommandArgs[4] -ne 'en') { throw 'Unexpected monitor arguments' }
+                        $sample.Data | Add-Member NoteProperty automatic ([pscustomobject]@{enabled=($CommandArgs[2] -eq 'on');running=$true}) -Force
+                        return
+                    }
                     'stop-background' {
                         if (($CommandArgs -join '|') -cne ('stop-background|--profile|sample-2|--expected|' + ('a'*64))) {
                             throw 'Wrong stop arguments'
@@ -100,6 +116,14 @@ try {
     Click-Control $ui.Confirm
     Wait-Operation
     Check ($ui.NoticeText.Text -eq ($words.Stopped -f 12)) "Scoped stop command and result: $($ui.NoticeText.Text)"
+    Click-Control $ui.Auto
+    Click-Control $ui.Confirm
+    Wait-Operation
+    Check ($ui.AutoLabel.Text -eq $words.AutoOn) 'Opt-in reaches worker and updates status'
+    Click-Control $ui.Auto
+    Click-Control $ui.Confirm
+    Wait-Operation
+    Check ($ui.AutoLabel.Text -eq $words.AutoOff) 'Disable monitor from dashboard'
 } finally {
     $poll.Stop()
     $refreshTimer.Stop()

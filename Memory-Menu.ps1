@@ -1,5 +1,5 @@
 ﻿# Local memory controls. No automatic process termination.
-function Stop-BackgroundProfile($entry, $identity) {
+function Stop-BackgroundProfile($entry, $identity, $activity='idle') {
     if ($identity -cnotmatch '^[0-9a-f]{64}$') { throw 'Refresh profile status before stopping.' }
     $mutex = [System.Threading.Mutex]::new($false, ('Local\CodexProfileManager.Launch.' + $entry.Id.ToLowerInvariant()))
     $locked = $false
@@ -7,7 +7,9 @@ function Stop-BackgroundProfile($entry, $identity) {
         try { $locked = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $locked = $true }
         if (-not $locked) { throw 'Another action is running for this profile. Retry shortly.' }
         $null = Invoke-ManagerEngine -CommandArgs @('manageable','--profile',$entry.Id)
-        Invoke-ManagerEngine -CommandArgs @('stop-background','--profile',$entry.Id,'--expected',$identity)
+        $command = @('stop-background','--profile',$entry.Id,'--expected',$identity)
+        if ($activity -in 'busy','unknown') { $command += @('--acknowledge',$activity) }
+        Invoke-ManagerEngine -CommandArgs $command
     } finally {
         if ($locked) { $mutex.ReleaseMutex() }
         $mutex.Dispose()
@@ -22,8 +24,10 @@ function Show-BackgroundStop($snapshot) {
         throw 'Only a verified background profile can be stopped. Close the window and refresh first.'
     }
     Write-Host "Stop '$($entry.Name)' and its $($row.count) verified processes? Unfinished work can be lost." -ForegroundColor Yellow
+    if ($row.activity -eq 'busy') { Write-Host 'A chat, queued task or goal appears to be active. Wait for it to finish.' -ForegroundColor Red }
+    if ($row.activity -eq 'unknown') { Write-Host 'Activity could not be verified. Stopping may interrupt a task.' -ForegroundColor Red }
     if ((Read-Host 'Type STOP to confirm') -cne 'STOP') { return }
-    $result = Stop-BackgroundProfile $entry $row.identity
+    $result = Stop-BackgroundProfile $entry $row.identity $row.activity
     Write-Host "Confirmed exit of $($result.exited) processes." -ForegroundColor Green
 }
 

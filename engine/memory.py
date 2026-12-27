@@ -298,6 +298,7 @@ def _collect(profiles):
         identity = group_identity(members)
         reports.append({'id': profile.id, 'state': state, 'working': working, 'private': private,
                         'desktop_working': desktop_working, 'cpu': cpu, 'identity': identity,
+                        'root_identity': group_identity(roots),
                         'count': len(members), 'measured': len(members)-failed, 'partial': bool(failed or uncertain), 'roots': len(roots)})
     return k, groups, {'system': system, 'profiles': reports, 'time': time.time()}
 
