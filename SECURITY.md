@@ -6,7 +6,7 @@ This is an unofficial local Windows companion utility. No security audit, certif
 
 The manager reads OS, profile registration and configuration metadata. It creates a minimal isolated config on explicit consent. It must not read or distribute credentials, chat content or foreign process environment memory. Raw process arguments are transient. Codex creates its own sensitive local authentication state. The same Windows user, elevated administrators and system software may have access. Local filesystem and process races cannot be wholly eliminated. Do not run untrusted source or a tampered Python interpreter.
 
-The activity check uses read-only SQLite connections to local turn, queue and goal tables. It selects status metadata only. Missing stores, unsupported schemas and query errors suspend automatic termination. Unsent drafts and some external work may be undetectable. Windows notifications can display a profile label. They contain no chat text.
+The activity check uses read-only SQLite connections to local turn, queue and goal tables. It selects status metadata only. Missing stores, unsupported schemas and query errors suspend automatic termination. Unsent drafts and some external work may be undetectable. The manager's pop-up can display a profile label. It contains no chat text.
 
 ## Background stop
 

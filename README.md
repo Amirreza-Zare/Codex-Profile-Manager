@@ -2,24 +2,44 @@
 
 Manage local Codex Desktop profiles on Windows. See which profiles still use RAM after their windows close, then stop them manually or let **Auto-stop** wait for 60 idle seconds.
 
-**[Download v4.4.0 for Windows](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/download/v4.4.0/Codex-Profile-Manager-v4.4.0-Windows.zip)** · [SHA-256](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/download/v4.4.0/SHA256SUMS.txt) · [Installation](#requirements-and-installation) · [Auto-stop](#auto-stop) · [Manual Stop](#stop-a-background-profile) · [نمای فارسی](docs/screenshots/dashboard-fa.png)
+**[Download v4.4.1 for Windows](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/download/v4.4.1/Codex-Profile-Manager-v4.4.1-Windows.zip)** · [SHA-256](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/download/v4.4.1/SHA256SUMS.txt) · [Installation](#requirements-and-installation) · [Auto-stop](#auto-stop) · [Manual Stop](#stop-a-background-profile) · [نمای فارسی](docs/screenshots/dashboard-fa.png)
 
 ![Account2 has about 46 seconds left before Auto-stop. Account3 is running.](docs/screenshots/dashboard-en.png)
 
-*All screenshots use fictional profiles and simulated activity in the WPF preview. Run `Preview-Interface.cmd` to explore the controls without accessing your accounts.*
+*All screenshots use fictional profiles. Run `Preview-Interface.cmd` to explore the dashboard without accessing your accounts.*
+
+## What's new in 4.4.1
+
+**Clicking the countdown now reopens the profile that sent it.** In 4.4.0, Windows could open the default Codex account instead. The manager now displays its own notifications near the taskbar and checks the profile ID and running desktop before reopening.
+
+| Account2 · Auto-stop countdown | Account3 · Activity detected |
+|---|---|
+| ![Countdown for Account2 with 59 seconds left and a Reopen button](docs/screenshots/notification-countdown-en.png) | ![Account3 has an active task. Auto-stop is paused.](docs/screenshots/notification-busy-en.png) |
+
+- Click the countdown or **Reopen** to restore that window and cancel its timer. Click **×** to dismiss the notice and keep the timer running.
+- Each notification has its own target, even when several appear together. A stale notice cannot reopen a stopped or replaced desktop. Clicking a notice cannot force a restart.
+- The notification shows the remaining seconds and disappears when you reopen the profile. It does not go into Windows Notification Center.
+
+**Upgrading from 4.4.0?** If the old monitor is running, turn off Auto-stop from its tray menu first. Close the old dashboard, extract the new ZIP into a fresh folder, launch `Open-Codex-Profiles.cmd`, then enable Auto-stop again. Use **Shortcuts** to regenerate launchers for the new folder.
 
 <details>
 <summary>فارسی · نمای راست‌به‌چپ و راهنمای توقف پروفایل</summary>
 
 ![داشبورد فارسی مدیریت پروفایل‌ها با نمایش مصرف رم و دکمهٔ توقف حساب پس‌زمینه](docs/screenshots/dashboard-fa.png)
 
-<p dir="rtl">برای استفاده از نسخهٔ ۴٫۴٫۰، فایل ZIP را در پوشه‌ای تازه استخراج کنید. به ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی، کدکس دسکتاپ و پایتون ۳٫۱۳ یا جدیدتر نیاز دارید. فایل <code>Open-Codex-Profiles.cmd</code> را اجرا کنید و از نوار بالای پنجره «فارسی» را انتخاب کنید.</p>
+<p dir="rtl"><strong>تغییر نسخهٔ ۴٫۴٫۱</strong> — با کلیک روی اعلان شمارش معکوس، همان پروفایل دوباره باز می‌شود. در نسخهٔ قبلی ممکن بود ویندوز حساب پیش‌فرض را باز کند. هر اعلان شناسهٔ پروفایل و پردازش مربوط به خودش را بررسی می‌کند. اعلان قدیمی نمی‌تواند پروفایل متوقف‌شده را باز کند.</p>
+
+| شمارش معکوس | توقف به‌تعویق‌افتاده |
+|---|---|
+| ![اعلان فارسی بازگشایی حساب نمونه و زمان باقی‌مانده](docs/screenshots/notification-countdown-fa.png) | ![هشدار فارسی ادامهٔ فعالیت و تعویق توقف خودکار](docs/screenshots/notification-busy-fa.png) |
+
+<p dir="rtl">اگر از نسخهٔ ۴٫۴٫۰ استفاده می‌کنید، ابتدا توقف خودکار را از منوی کنار ساعت خاموش کنید و پنل قبلی را ببندید. فایل ZIP را در پوشه‌ای تازه استخراج کنید. به ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی، کدکس دسکتاپ و پایتون ۳٫۱۳ یا جدیدتر نیاز دارید. فایل <code>Open-Codex-Profiles.cmd</code> را اجرا کنید، زبان فارسی را انتخاب کنید و در صورت نیاز میان‌برهای جدید بسازید.</p>
 
 <p dir="rtl"><strong>ابتدا کارتان را ذخیره کنید.</strong> کنار حساب مورد نظر «توقف» را بزنید. نام پروفایل و تعداد پردازش‌ها را بررسی کنید و «توقف پروفایل» را تأیید کنید. این کار ممکن است فعالیت‌های ناتمام را قطع کند. اطلاعات ورود و فایل‌های پروفایل حفظ می‌شوند.</p>
 
 <p dir="rtl">توقف خودکار در نصب تازه خاموش است. برای فعال‌کردن آن، گزینهٔ «توقف خودکار» پایین پنل را بزنید و تأیید کنید. ناظر کنار ساعت ویندوز پس از بستن پنل هم به کار ادامه می‌دهد. بعد از بستن آخرین پنجرهٔ هر پروفایل، یک دقیقه فرصت دارید آن را دوباره باز کنید. کوچک‌کردن پنجره یا بستن یک گفت‌وگو در پنجره‌ای که باز مانده زمان‌سنج را فعال نمی‌کند.</p>
 
-<p dir="rtl">اگر گفت‌وگو یا کاری در جریان یا در صف باشد، یا وضعیت مشخص نباشد، توقف عقب می‌افتد و ویندوز اعلان می‌فرستد. پس از تأیید بی‌کاری، یک دقیقهٔ کامل از نو شروع می‌شود. برای باز کردن حساب متوقف‌شده لازم است بازگشایی را تأیید کنید. برای لغو همهٔ زمان‌سنج‌ها، گزینهٔ توقف خودکار را از پنل یا منوی کنار ساعت خاموش کنید.</p>
+<p dir="rtl">اگر کاری فعال یا در صف باشد یا وضعیت مشخص نباشد، برنامه هشدار می‌دهد و توقف عقب می‌افتد. پس از تأیید بی‌کاری، یک دقیقهٔ کامل از نو شروع می‌شود. روی پیام شمارش معکوس یا «بازگشایی» بزنید تا همان پروفایل باز و توقف لغو شود. دکمهٔ × فقط پیام را می‌بندد. این پیام‌ها در مرکز اعلان ویندوز ذخیره نمی‌شوند.</p>
 
 ![هشدار توقف دستی هنگام فعال بودن گفت‌وگو یا کار در صف](docs/screenshots/busy-warning-fa.png)
 
@@ -27,7 +47,7 @@ Manage local Codex Desktop profiles on Windows. See which profiles still use RAM
 
 ## Auto-stop
 
-**New in v4.4.0** · Auto-stop is off on a fresh install. Save your drafts, select **Auto-stop off** at the bottom of the dashboard, then choose **Enable**. The green dot indicates that the monitor is reporting its status. The countdown is an estimate updated when the dashboard refreshes.
+Auto-stop is off on a fresh install. Save your drafts, select **Auto-stop off** at the bottom of the dashboard, then choose **Enable**. The green dot indicates that the monitor is reporting its status. The dashboard updates its estimate on refresh. The notification counts down in seconds.
 
 | Enable the timer | Review a busy profile | After a verified stop |
 |---|---|---|
@@ -36,7 +56,7 @@ Manage local Codex Desktop profiles on Windows. See which profiles still use RAM
 The tray monitor stays active after you close the dashboard. Turn it off from the icon menu or the dashboard to cancel all timers. No Windows service or startup task is installed. After signing in to Windows again, use this version of the manager or one of its shortcuts to start the monitor.
 
 - Close the **last window** of a profile to start a 60-second idle period. Minimizing, switching apps or closing a single chat in a visible window leaves the profile running. Reopen to cancel. A background desktop already hidden at startup is left alone unless previously stopped.
-- An active turn, queue, active goal or unreadable status postpones the stop. Windows notifications and dashboard labels explain the delay. Windows notification settings can hide banners. Once idle, the full minute starts again. Rechecks, high CPU use, lock screens and process changes can lengthen the wait.
+- An active turn, queue, active goal or unreadable status postpones the stop. The manager's notification and dashboard labels explain the delay. Once idle, the full minute starts again. Rechecks, high CPU use, lock screens and process changes can lengthen the wait.
 - Manual and automatic Stop both remember the profile by ID. Reopening from this manager or its shortcuts asks for confirmation, even after a rename. If another program starts a stopped profile in the background, the monitor checks again after at least 10 seconds before stopping an idle group. It leaves visible windows alone. External launches and older copies of the manager cannot be blocked at the OS level.
 - Forced exit can lose unsaved work. Detection uses local status metadata and cannot guarantee that every external tool, unsent draft or newly started task is visible. Manual Stop displays an extra warning for busy or uncertain profiles.
 

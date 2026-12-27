@@ -99,6 +99,40 @@ Reset-Mocks @((State 'absent'))
 Launch-Profile $native
 Check-Events 'prompt|approved|start:native' 'explicit reopen launches once'
 
+$script:ticket = 'a' * 64
+$script:held = $false
+function Invoke-ManagerEngine {
+    param([string[]]$CommandArgs)
+    switch ($CommandArgs[0]) {
+        'profile-status' { return @{stopped=$script:held} }
+        'memory-report' { return @{automatic=@{enabled=$true}; profiles=@(
+            @{id='native';root_identity=('b'*64);state='background';roots=1}
+            @{id=$second.Id;root_identity=$script:ticket;state='background';roots=1}
+        )} }
+        'launchable' {
+            if ($CommandArgs[2] -ne $second.Id -or $CommandArgs -contains '--confirm-open') { throw 'Wrong notice target' }
+            $script:events.Add('guard:'+$CommandArgs[2])
+            return @{}
+        }
+        default { throw 'Unexpected operation' }
+    }
+}
+Reset-Mocks @((State 'background' @($secondRow)),(State 'focused' @($secondRow)))
+Launch-Profile $second -noticeRoot $script:ticket
+Check-Events ("guard:{0}|start:{0}|window:{0}" -f $second.Id) 'notification reopens its isolated desktop even with native first'
+Reset-Mocks @()
+Launch-Profile $second -noticeRoot ('b'*64)
+Check-Events '' 'other profile fingerprint cannot open the selected profile'
+$script:held=$true
+Launch-Profile $second -noticeRoot $script:ticket
+Check-Events '' 'an old notice cannot clear a later Stop'
+$script:held=$false
+Reset-Mocks @((State 'background' @($secondRow)),(State 'background' @($secondRow)))
+$refused=$false
+try { Launch-Profile $second -noticeRoot $script:ticket } catch { $refused=$_.Exception.Message -like '*still running in the background*' }
+Assert-Equal $refused $true 'no forced restart from a notice'
+Check-Events ("guard:{0}|start:{0}" -f $second.Id) 'unresponsive notice reopen cannot restart or stop anything'
+
 . (Join-Path $root 'Console-UI.ps1')
 . (Join-Path $root 'Memory-Menu.ps1')
 Assert-Equal (Get-DisplayedProfileState ([pscustomobject]@{state='running'})) 'Window open' 'visible desktop'

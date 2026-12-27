@@ -1,6 +1,6 @@
 # GitHub publication checklist
 
-Use this checklist for future releases. See [the test report](TEST-REPORT.md) for checks completed on 4.4.0.
+Use this checklist for future releases. See [the test report](TEST-REPORT.md) for checks completed on 4.4.1.
 
 ## Prepared in this package
 
@@ -10,7 +10,7 @@ Use this checklist for future releases. See [the test report](TEST-REPORT.md) fo
 
 ## Release checks
 
-Use the WPF preview with sample labels for screenshots. Check the images and the final ZIP for personal data. Verify that Auto-stop is off for a new installation, that active or unreadable status blocks it, and that reopening cancels the timer. Verify a real automatic stop with an idle test profile and check that another profile remains responsive.
+Use the WPF preview and sample notifications with fictional labels for screenshots. Check the images and the final ZIP for personal data. Verify that Auto-stop is off for a new installation, that active or unreadable status blocks it, and that reopening cancels the timer. Check multiple simultaneous notifications and confirm that clicking a countdown restores only its original profile. Verify a real automatic stop with an idle test profile and check that another profile remains responsive.
 
 Test the Persian and English layouts. With two disposable profiles, close one window, cancel Stop once, then confirm Stop. Check that the selected processes exit, the other window stays usable and reopening restores the original profile. Reopen a window during confirmation to check refusal on changed state.
 

@@ -107,7 +107,7 @@ class PolicyTests(unittest.TestCase):
     def test_two_desktops_wait_for_idle_then_stop_only_closed_group(self):
         events = []
         monitor = supervisor.Monitor(self.root, self.native,
-                                     lambda label, kind: events.append((label, kind)),
+                                     lambda label, kind, key, *rest: events.append((label, kind, key)),
                                      allowed=lambda: True)
         rows = [sample('running', id='native', root_identity='other', identity='other-group'),
                 sample('running', id=self.key)]
@@ -128,7 +128,7 @@ class PolicyTests(unittest.TestCase):
             rows[1]['state'] = 'background'
             for tick in range(1, 80, 7):
                 self.assertFalse(scan(tick))
-            self.assertEqual(events, [('Example', 'busy')])
+            self.assertEqual(events, [('Example', 'busy', self.key)])
             self.sql('thread_history_1', "UPDATE thread_turns SET status='completed',completed_at=100")
             for tick in range(80, 140, 5):
                 self.assertEqual(set(scan(tick)), {self.key})
@@ -137,14 +137,14 @@ class PolicyTests(unittest.TestCase):
             end.assert_called_once()
             self.assertTrue(policy.stopped(self.root, self.key))
             self.assertFalse(policy.stopped(self.root, 'native'))
-            self.assertEqual(events, [('Example', s) for s in ('busy', 'waiting', 'stopped')])
+            self.assertEqual(events, [('Example', s, self.key) for s in ('busy', 'waiting', 'stopped')])
             # Simulate the stopped registration returning in the background.
             rows[1]['root_identity'] = 'replacement'
             self.assertIn(self.key, scan(145))
             self.assertIn(self.key, scan(153))
             self.assertFalse(scan(155))
             self.assertEqual(end.call_count, 2)
-            self.assertEqual(events[-2:], [('Example', 'return'), ('Example', 'stopped')])
+            self.assertEqual(events[-2:], [('Example', 'return', self.key), ('Example', 'stopped', self.key)])
             rows[1]['state'] = 'running'
             for tick in (156, 216, 275):
                 self.assertFalse(scan(tick))

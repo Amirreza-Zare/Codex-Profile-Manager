@@ -108,14 +108,17 @@ function Write-ProfileWindowResult($entry, $state) {
     }
 }
 
-function Open-ProfileWindow($entry, $confirmed=$false) {
+function Open-ProfileWindow($entry, $confirmed=$false, $fromNotice=$false) {
     $command = @('launchable','--profile',$entry.Id)
     if ($confirmed) { $command += '--confirm-open' }
     $null = Invoke-ManagerEngine -CommandArgs $command
     $state = Get-ProfileWindowState $entry
     if ($state.State -in @('focused','window')) { Write-ProfileWindowResult $entry $state; return }
     if ($state.State -eq 'unknown') { throw 'The Codex process could not be inspected safely. Try again.' }
-    if ($state.State -eq 'absent') { Start-ProfileInstance $entry; return }
+    if ($state.State -eq 'absent') {
+        if (-not $fromNotice) { Start-ProfileInstance $entry }
+        return
+    }
 
     # First try the app's normal activation. Often its single-instance handler opens a new window.
     Write-Host "'$($entry.Name)' is running in the background. Trying to reopen its window..." -ForegroundColor Cyan
@@ -127,6 +130,9 @@ function Open-ProfileWindow($entry, $confirmed=$false) {
     }
 
     $expected = $state.Processes[0]
+    if ($fromNotice) {
+        throw 'The profile is still running in the background. Use Reopen in Profile Manager to review it.'
+    }
     if (-not (Confirm-ProfileRestart $entry)) {
         Write-Host "Restart canceled for '$($entry.Name)'. No process was closed." -ForegroundColor Yellow
         return
@@ -159,7 +165,7 @@ function Confirm-ProfileOpen($entry, $language) {
     return ($shell.Popup($message,0,'Codex Profile Manager - Resume profile',(4+32+256+4096)) -eq 6)
 }
 
-function Launch-Profile($entry, $language='en') {
+function Launch-Profile($entry, $language='en', [string]$noticeRoot='') {
     # Opening always uses fresh process metadata.
     if ($entry.Id -notmatch '^(native|[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})$') {
         throw 'Invalid profile ID.'
@@ -171,6 +177,17 @@ function Launch-Profile($entry, $language='en') {
         catch [System.Threading.AbandonedMutexException] { $locked = $true }
         if (-not $locked) { Write-Host 'This profile is already being opened. Please wait.' -ForegroundColor Yellow; return }
         $status = Invoke-ManagerEngine -CommandArgs @('profile-status','--profile',$entry.Id)
+        if ($noticeRoot) {
+            # A notice can reopen only the same verified background instance.
+            if ($status.stopped -or $noticeRoot -cnotmatch '^[0-9a-f]{64}$') { return }
+            $report = Invoke-ManagerEngine -CommandArgs @('memory-report')
+            $match = @($report.profiles | Where-Object { $_.id -ceq $entry.Id })
+            if (-not $report.automatic.enabled -or $match.Count -ne 1 -or $match[0].partial -or
+                $match[0].stopped -or $match[0].state -ne 'background' -or $match[0].roots -ne 1 -or
+                $match[0].root_identity -cne $noticeRoot) { return }
+            Open-ProfileWindow $entry -fromNotice $true
+            return
+        }
         if ($status.stopped) {
             # A shortcut or another launcher must not silently clear Stop.
             if (-not (Confirm-ProfileOpen $entry $language)) {

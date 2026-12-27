@@ -5,10 +5,13 @@ from pathlib import Path
 import subprocess
 import threading
 import os
+import time
+
+from .popups import Board, Notice, REOPEN, DELIVER, TICK
 
 _MESSAGES = {
-    'waiting': ('Window closed. Auto-stop in 60 idle seconds. Reopen to cancel.',
-                'پنجره بسته شد. پس از ۶۰ ثانیه بی‌کاری متوقف می‌شود. برای لغو، پنجره را باز کنید.'),
+    'waiting': ('Auto-stop after 60 idle seconds. Click this notice to reopen this profile and cancel the timer.',
+                'پس از ۶۰ ثانیه بی‌کاری متوقف می‌شود. برای بازگشایی همین پروفایل و لغو توقف، روی این پیام بزنید.'),
     'busy': ('A chat or task may still be running. Stop is paused. The 60-second timer restarts after work finishes.',
              'گفت‌وگو یا کاری در جریان است. توقف به تعویق افتاد. پس از پایان کار، مهلت یک دقیقه از نو شروع می‌شود.'),
     'unknown': ('Cannot verify activity. This profile will stay open until the idle check succeeds.',
@@ -27,6 +30,8 @@ class Tray:
         self.ready = threading.Event()
         self.language='en'
         self.window=None
+        self.board=None
+        self.launches={}
 
     def __enter__(self):
         self.thread = threading.Thread(target=self._loop,daemon=True)
@@ -39,13 +44,38 @@ class Tray:
         self.user.PostMessageW(self.window,0x10,0,0)
         self.thread.join(3)
 
-    def notify(self,label,event):
-        tip = self._icon()
-        tip.flags=16  # NIF_INFO
-        tip.title=(label or 'Codex Profile Manager')[:30]
-        tip.info=_MESSAGES[event][int(self.language=='fa')]
-        tip.infoFlags=2 if event in ('busy','unknown','failed') else 1
-        self.shell.Shell_NotifyIconW(1,c.byref(tip))
+    def notify(self, label, event, key='', root='', deadline=None):
+        fa = self.language == 'fa'
+        until = deadline if event == 'waiting' and deadline else time.monotonic() + 12
+        self.board.post(Notice(key, root, label, event, _MESSAGES[event][int(fa)], fa, until))
+
+    def opening(self, key):
+        return self.launches.get(key, 0) > time.monotonic()
+
+    def _start(self, script, *args):
+        app = Path(__file__).resolve().parents[1] / script
+        ps = Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
+        subprocess.Popen([str(ps), '-NoProfile', '-STA', '-WindowStyle', 'Hidden',
+                          '-ExecutionPolicy', 'RemoteSigned', '-File', str(app), *args],
+                         cwd=app.parent, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
+
+    def _activate(self, notice):
+        if self.disable.is_set() or notice.until <= time.monotonic():
+            return
+        try:
+            if notice.event not in REOPEN:
+                self._start('Desktop.ps1', '-Locale', self.language)
+                return
+            target = notice.target(time.monotonic())
+            if not target or self.opening(target[0]):
+                return
+            key, root = target
+            # Cover the time before PowerShell can acquire the launch mutex.
+            self.launches[key] = time.monotonic() + 12
+            self._start('Codex-Profile-Manager.ps1', '-ProfileId', key, '-NoticeRoot', root)
+        except OSError:
+            self.notify(notice.label, 'failed', notice.key)
 
     def _icon(self):
         item=self.Icon()
@@ -109,14 +139,22 @@ class Tray:
             if choice==2:
                 self.disable.set()
             elif choice==1:
-                app=Path(__file__).resolve().parents[1]/'Desktop.ps1'
-                ps=Path(os.environ['SystemRoot'])/'System32/WindowsPowerShell/v1.0/powershell.exe'
-                subprocess.Popen([str(ps),'-NoProfile','-STA','-WindowStyle','Hidden','-ExecutionPolicy',
-                                  'RemoteSigned','-File',str(app),'-Locale',self.language],
-                                 creationflags=subprocess.CREATE_NO_WINDOW)
+                self._start('Desktop.ps1', '-Locale', self.language)
 
         @callback
         def proc(hwnd,msg,wp,lp):
+            if hwnd != self.window:
+                if self.board and hwnd in self.board.windows:
+                    result = self.board.message(hwnd, msg, lp)
+                    if result is not None:
+                        return result
+                return u.DefWindowProcW(hwnd,msg,wp,lp)
+            if msg==DELIVER:
+                self.board.deliver()
+                return 0
+            if msg==TICK:
+                self.board.tick()
+                return 0
             if msg==0x8001 and lp in (0x202,0x205):
                 show_menu(hwnd)
                 return 0
@@ -124,6 +162,7 @@ class Tray:
                 s.Shell_NotifyIconW(0,c.byref(self._icon()))
                 return 0
             if msg==0x10:
+                self.board.close()
                 s.Shell_NotifyIconW(2,c.byref(self._icon()))
                 u.DestroyWindow(hwnd)
                 return 0
@@ -133,10 +172,14 @@ class Tray:
             return u.DefWindowProcW(hwnd,msg,wp,lp)
         cls=WindowClass()
         cls.proc,cls.instance,cls.name=proc,instance,'CodexProfileManagerAutoStop'
+        signature(u.LoadCursorW, handle, handle, handle)
+        cls.cursor = u.LoadCursorW(None, 32649)  # IDC_HAND
         if not u.RegisterClassW(c.byref(cls)):
             self.ready.set()
             return
         self.window=u.CreateWindowExW(0,cls.name,'Codex profile timer',0,0,0,0,0,None,None,instance,None)
+        if self.window:
+            self.board = Board(u, instance, cls.name, self.window, self._activate)
         if not self.window or not s.Shell_NotifyIconW(0,c.byref(self._icon())):
             self.window=None
             self.ready.set()

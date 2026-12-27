@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.4.1 Public — stable
+
+- Fixed a notification click that could open the default Codex account. The tray monitor now shows a separate pop-up for each profile and verifies its registration and desktop instance before reopening.
+- Added a live countdown with **Reopen** and **×**. Reopening cancels the timer. Dismissing leaves it running.
+- Ignore expired, replaced and stopped targets. Notification clicks never trigger a forced restart.
+- Added English and Persian screenshots and regression tests for simultaneous alerts, stale targets and dismissal.
+
 ## 4.4.0 Public — stable
 
 - Remember Stop across renames and ask before reopening from the dashboard, console or current shortcuts.

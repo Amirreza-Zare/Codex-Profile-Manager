@@ -1,16 +1,17 @@
 # Independent local Codex Desktop utility. Always run as the normal Windows user.
-param([string]$ProfileId = '',[switch]$Version,[switch]$Preview)
+param([string]$ProfileId = '',[switch]$Version,[switch]$Preview,[string]$NoticeRoot = '')
 $ErrorActionPreference = 'Stop'
-if ($Version) { Write-Output 'Codex Profile Manager v4.4.0 Public'; return }
+if ($Version) { Write-Output 'Codex Profile Manager v4.4.1 Public'; return }
 . (Join-Path $PSScriptRoot 'Console-UI.ps1')
 if ($Preview) { Show-ConsolePreview; return }
 . (Join-Path $PSScriptRoot 'Manager-Core.ps1')
 try {
+    if ($NoticeRoot -and (-not $ProfileId -or $NoticeRoot -cnotmatch '^[0-9a-f]{64}$')) { return }
     Initialize-Manager
     if ($ProfileId) {
         $entry = @($script:profiles | Where-Object { $_.Id -ceq $ProfileId })
         if ($entry.Count -ne 1) { throw 'Profile no longer registered. Refresh shortcuts.' }
-        Launch-Profile $entry[0]
+        Launch-Profile $entry[0] -noticeRoot $NoticeRoot
         return
     }
 } catch {
@@ -22,7 +23,7 @@ $shortcutResult=Sync-AllShortcuts
 $shortcutWarning=($shortcutResult.Failed -gt 0)
 :MenuLoop while ($true) {
     if (-not [Console]::IsOutputRedirected) { Clear-Host }
-    Write-ConsoleTitle 'CODEX PROFILE MANAGER  v4.4.0 Public' 'Local Windows utility | Independent and unofficial'
+    Write-ConsoleTitle 'CODEX PROFILE MANAGER  v4.4.1 Public' 'Local Windows utility | Independent and unofficial'
     if (-not [Console]::IsOutputRedirected) { Write-Progress -Activity 'Refreshing local profiles and memory' -Status 'Reading local status' }
     $registryReady=$true
     try { Refresh-Registrations } catch {

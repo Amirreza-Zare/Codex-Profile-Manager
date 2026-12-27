@@ -143,9 +143,11 @@ def stop_if_idle(root, native, key, expected, settings, allowed=interactive_desk
 
 
 class Monitor:
-    def __init__(self,root,native,notify,allowed=interactive_desktop):
+    def __init__(self,root,native,notify,allowed=interactive_desktop,opening=lambda key:False):
         self.root, self.native, self.notify = root,native,notify
         self.allowed = allowed
+        self.opening = opening
+        self.background = {}
         self.timers = Timers()
         self.generation = None
         self.visibility = {}
@@ -159,6 +161,7 @@ class Monitor:
         _,groups,data = memory._collect(profiles)
         current = time.monotonic() if now is None else now
         self.visibility.clear()
+        self.background = {}
         waiting = {}
         for profile,row in zip(profiles,data['profiles']):
             key = profile.id
@@ -169,22 +172,29 @@ class Monitor:
                 self.visibility[key] = (members, row['state']=='running')
             state = activity.check(profile) if row['state']=='background' else 'unknown'
             remaining,notice = self.timers.observe(row,event,state,current)
+            observation = self.timers.items.get(key)
+            if observation and row['state']=='background' and not row['partial']:
+                self.background[key] = (observation.root, observation.deadline)
             if notice:
-                self.notify(label,notice)
+                self.notify(label, notice, key, row['root_identity'], self.timers.items[key].deadline)
             if remaining is None:
                 continue
             if remaining > 0:
                 waiting[key] = {'root':row['root_identity'],'deadline':time.time()+remaining}
                 continue
+            if self.opening(key):
+                self.timers.items[key].deadline = None
+                continue
             try:
-                stop_if_idle(self.root,self.native,key,row['identity'],settings,self.allowed)
+                stop_if_idle(self.root,self.native,key,row['identity'],settings,
+                             lambda: self.allowed() and not self.opening(key))
                 self.timers.items.pop(key,None)
                 self.last_error.discard(key)
-                self.notify(label,'stopped')
+                self.notify(label,'stopped',key)
             except (OSError,ValueError,TypeError,SafeError):
                 self.timers.items[key].deadline = None
                 if key not in self.last_error:
-                    self.notify(label,'failed')
+                    self.notify(label,'failed',key)
                     self.last_error.add(key)
         return waiting
 
@@ -204,7 +214,7 @@ class Monitor:
 def watch(root,native,tray):
     def allowed():
         return not tray.disable.is_set() and tray.thread.is_alive() and interactive_desktop()
-    monitor = Monitor(root,native,tray.notify,allowed)
+    monitor = Monitor(root,native,tray.notify,allowed,tray.opening)
     status = safe(root,'v4/auto-status.json')
     next_scan = 0
     generation = None
@@ -221,6 +231,7 @@ def watch(root,native,tray):
                     policy.configure(root,False,tray.language)
                 break
             if not interactive_desktop():
+                tray.board.post({})
                 for item in monitor.timers.items.values():
                     item.deadline = None
                 next_scan = 0
@@ -231,6 +242,7 @@ def watch(root,native,tray):
                 generation=settings['generation']
                 last_actions=settings['profiles']
                 waiting=monitor.scan(settings)
+                tray.board.post(monitor.background)
                 tick=time.time()
                 atomic_write(safe(root,'v4/auto-status.json'),json_bytes({'at':tick,'waiting':waiting}))
                 delay = min([SCAN if waiting or any(not v for _,v in monitor.visibility.values()) else 15]
