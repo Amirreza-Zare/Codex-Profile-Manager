@@ -116,7 +116,7 @@ function Show-ManagerHelp {
     Write-Host '  Memory Boost trims RAM; it cannot repair a memory leak.'
     Write-Host '  Memory Watch shows trends. Auto Boost is off unless you enable it.'
     Write-Host ''
-    Write-Host '  Shortcuts: use S to regenerate links in this launcher folder.'
+    Write-Host '  Shortcuts: use S to regenerate links and see their location.'
     Write-Host '  Close/Restart: save work first. Forced close requires confirmation.'
     Write-Host '  Stop: ends the verified background group, including its known helpers.'
     Write-Host '  Manage: add, rename or remove a registration, not its stored data.'
@@ -124,7 +124,7 @@ function Show-ManagerHelp {
 
 function Show-ConsolePreview {
     # Fictional profiles only; safe to display without Python, Codex or a registry.
-    Write-ConsoleTitle 'CODEX PROFILE MANAGER  v4.4.1 Public' 'Interface preview - fictional data'
+    Write-ConsoleTitle 'CODEX PROFILE MANAGER' 'Interface preview - fictional data'
     $entries=@(
         [pscustomobject]@{Id='demo-main';Name='Existing Codex'},
         [pscustomobject]@{Id='demo-other';Name='Account 2'},

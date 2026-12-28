@@ -1,5 +1,7 @@
 ﻿# Narrow local Python bridge. No downloads or automatic interpreter installation.
 function Resolve-ManagerPython {
+    $runtime = Join-Path $PSScriptRoot 'runtime\python.exe'
+    if (Test-Path -LiteralPath $runtime -PathType Leaf) { return $runtime }
     if ($env:CPM_PYTHON) {
         if (-not [IO.Path]::IsPathRooted($env:CPM_PYTHON) -or -not (Test-Path -LiteralPath $env:CPM_PYTHON -PathType Leaf) -or [IO.Path]::GetFileName($env:CPM_PYTHON) -ine 'python.exe') { throw 'CPM_PYTHON must be the full path of a trusted installed python.exe.' }
         return $env:CPM_PYTHON

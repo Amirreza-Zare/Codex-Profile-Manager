@@ -6,7 +6,13 @@ This is an unofficial local Windows companion utility. No security audit, certif
 
 The manager reads OS, profile registration and configuration metadata. It creates a minimal isolated config on explicit consent. It must not read or distribute credentials, chat content or foreign process environment memory. Raw process arguments are transient. Codex creates its own sensitive local authentication state. The same Windows user, elevated administrators and system software may have access. Local filesystem and process races cannot be wholly eliminated. Do not run untrusted source or a tampered Python interpreter.
 
-The activity check uses read-only SQLite connections to local turn, queue and goal tables. It selects status metadata only. Missing stores, unsupported schemas and query errors suspend automatic termination. Unsent drafts and some external work may be undetectable. The manager's pop-up can display a profile label. It contains no chat text.
+The activity check uses read-only SQLite connections to local turn, queue and goal tables. It selects status metadata only. Missing stores, unsupported schemas and query errors suspend automatic termination. Unsent drafts and some external work may be undetectable. Windows notifications can display a profile label and a generic message, including on the lock screen if Windows allows it. They contain no chat text. The sender is registered under the current user's Software\Classes\AppUserModelId\CodexProfileManager.Desktop key. The click handler runs only in the tray process. It accepts a temporary token bound to a specific notice and rechecks the background desktop before reopening. No startup task or URL handler is installed.
+
+## Smart shortcuts
+
+The Smart launcher has no fixed profile ID. It checks the current choice again under the manager lock and uses the per-profile launch mutex. A click authorizes opening that one profile, including a stopped profile. Its Stop flag is cleared only after a visible desktop is confirmed. An ambiguous selection aborts the launch. The optional monitor records a foreground profile ID, desktop identity and observation time in the existing local status file. It does not record window titles. The Windows Store registration and sign-in stores are unchanged.
+
+The offline installer is an unsigned per-user build. Verify the source and build provenance before running it. The bundled Python runtime is pinned at build time. Update by building a fresh installer with a verified release when security updates are needed.
 
 ## Background stop
 

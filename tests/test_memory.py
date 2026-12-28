@@ -1,3 +1,4 @@
+import subprocess
 import unittest
 from pathlib import PureWindowsPath
 from unittest.mock import patch
@@ -70,6 +71,21 @@ class MemoryAttributionTests(unittest.TestCase):
                 observed,unknown=memory._rows(None)
                 self.assertFalse(unknown)
                 self.assertEqual(observed[0]['pid'],100)
+
+    def test_one_transient_cim_failure_uses_only_the_fresh_result(self):
+        error = subprocess.CalledProcessError(1, 'query', output='partial')
+        with patch.object(memory, '_session', return_value=1), \
+                patch.object(memory.windows, '_read_processes', side_effect=[error, []]) as read:
+            self.assertEqual(memory._rows(None), ([], False))
+            self.assertEqual(read.call_count, 2)
+
+    def test_two_failed_cim_reads_refuse_the_snapshot(self):
+        error = subprocess.CalledProcessError(1, 'query')
+        with patch.object(memory, '_session', return_value=1), \
+                patch.object(memory.windows, '_read_processes', side_effect=error) as read:
+            with self.assertRaises(SafeError):
+                memory._rows(None)
+            self.assertEqual(read.call_count, 2)
 
     def test_root_visibility_includes_desktop_descendant_and_fails_closed(self):
         rows = [row(100, 1), row(200, 1, '--user-data-dir=' + DIR2), row(201, 200, '--type=renderer')]

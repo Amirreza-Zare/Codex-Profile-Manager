@@ -18,11 +18,14 @@ def parser():
     option = sub.add_parser('auto-stop')
     option.add_argument('--mode',choices=('on','off'),required=True)
     option.add_argument('--language',choices=('en','fa'),default='en')
-    for cmd in ('launchable','manageable','desktop-roots','memory-boost','stop-background','remove-profile','rename-profile','profile-status'):
+    for cmd in ('launchable','smart-opened','manageable','desktop-roots','memory-boost','stop-background','remove-profile','rename-profile','profile-status'):
         parser=sub.add_parser(cmd)
         parser.add_argument('--profile',required=True)
         if cmd=='rename-profile': parser.add_argument('--name',required=True)
-        if cmd=='launchable': parser.add_argument('--confirm-open',action='store_true')
+        if cmd=='launchable':
+            mode = parser.add_mutually_exclusive_group()
+            mode.add_argument('--confirm-open',action='store_true')
+            mode.add_argument('--smart',action='store_true')
         if cmd=='stop-background':
             parser.add_argument('--expected',required=True)
             parser.add_argument('--acknowledge',choices=('idle','busy','unknown'),default='idle')
@@ -50,8 +53,10 @@ def execute(args):
     if cmd=='add-profile': return registry.add(root,native,args.name,args.file_storage)
     if cmd=='rename-profile': return registry.rename(root,native,args.profile,args.name)
     if cmd=='remove-profile': return registry.remove(root,native,args.profile)
+    if cmd=='smart-opened': return registry.smart_opened(root,native,args.profile)
     if cmd in ('launchable','manageable'):
-        return registry.guard(root,native,args.profile,launch=cmd=='launchable',confirmed=getattr(args,'confirm_open',False))
+        return registry.guard(root,native,args.profile,launch=cmd=='launchable',
+                              confirmed=getattr(args,'confirm_open',False),smart=getattr(args,'smart',False))
     profiles=profiles_from_registry(root,native)
     if cmd=='memory-report': return policy.decorate(root,profiles,memory.report(profiles))
     if cmd=='desktop-roots': return memory.desktop_roots(profiles,args.profile)

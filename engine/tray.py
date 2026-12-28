@@ -7,21 +7,19 @@ import threading
 import os
 import time
 
-from .popups import Board, Notice, REOPEN, DELIVER, TICK
+from .popups import Board, Notice, REOPEN, DELIVER, HISTORY_SECONDS, TICK
 
 _MESSAGES = {
-    'waiting': ('Auto-stop after 60 idle seconds. Click this notice to reopen this profile and cancel the timer.',
-                'پس از ۶۰ ثانیه بی‌کاری متوقف می‌شود. برای بازگشایی همین پروفایل و لغو توقف، روی این پیام بزنید.'),
-    'busy': ('A chat or task may still be running. Stop is paused. The 60-second timer restarts after work finishes.',
-             'گفت‌وگو یا کاری در جریان است. توقف به تعویق افتاد. پس از پایان کار، مهلت یک دقیقه از نو شروع می‌شود.'),
+    'waiting': ('Auto-stop in one minute. Reopen this profile to cancel.',
+                'این پروفایل یک دقیقهٔ دیگر متوقف می‌شود. برای لغو توقف، آن را دوباره باز کنید.'),
+    'busy': ('A chat or task is still active. The one-minute timer will start when work finishes.',
+             'گفت‌وگو یا کاری در جریان است. مهلت یک‌دقیقه‌ای پس از پایان کار شروع می‌شود.'),
     'unknown': ('Cannot verify activity. This profile will stay open until the idle check succeeds.',
                 'وضعیت فعالیت مشخص نیست. تا وقتی بی‌کاری تأیید نشود پروفایل باز می‌ماند.'),
     'return': ('A stopped profile returned in the background. Checking again before stopping it.',
                'پروفایل متوقف‌شده در پس‌زمینه برگشته است. پیش از توقف دوباره بررسی می‌شود.'),
     'failed': ('Auto-stop could not finish safely. Open Profile Manager to check the status.',
-               'توقف خودکار با اطمینان انجام نشد. وضعیت را در پنل بررسی کنید.'),
-    'stopped': ('Background profile stopped. Confirm Open in Profile Manager to use it again.',
-                'پروفایل پس‌زمینه متوقف شد. برای استفاده دوباره، بازگشایی آن را تأیید کنید.')
+               'توقف خودکار با اطمینان انجام نشد. وضعیت را در پنل بررسی کنید.')
 }
 
 class Tray:
@@ -46,7 +44,9 @@ class Tray:
 
     def notify(self, label, event, key='', root='', deadline=None):
         fa = self.language == 'fa'
-        until = deadline if event == 'waiting' and deadline else time.monotonic() + 12
+        until = time.monotonic() + HISTORY_SECONDS
+        if event in ('waiting', 'return') and deadline is not None:
+            until = min(until, deadline)
         self.board.post(Notice(key, root, label, event, _MESSAGES[event][int(fa)], fa, until))
 
     def opening(self, key):
@@ -144,10 +144,6 @@ class Tray:
         @callback
         def proc(hwnd,msg,wp,lp):
             if hwnd != self.window:
-                if self.board and hwnd in self.board.windows:
-                    result = self.board.message(hwnd, msg, lp)
-                    if result is not None:
-                        return result
                 return u.DefWindowProcW(hwnd,msg,wp,lp)
             if msg==DELIVER:
                 self.board.deliver()
@@ -172,15 +168,15 @@ class Tray:
             return u.DefWindowProcW(hwnd,msg,wp,lp)
         cls=WindowClass()
         cls.proc,cls.instance,cls.name=proc,instance,'CodexProfileManagerAutoStop'
-        signature(u.LoadCursorW, handle, handle, handle)
-        cls.cursor = u.LoadCursorW(None, 32649)  # IDC_HAND
         if not u.RegisterClassW(c.byref(cls)):
             self.ready.set()
             return
         self.window=u.CreateWindowExW(0,cls.name,'Codex profile timer',0,0,0,0,0,None,None,instance,None)
         if self.window:
-            self.board = Board(u, instance, cls.name, self.window, self._activate)
+            self.board = Board(u, self.window, self._activate)
         if not self.window or not s.Shell_NotifyIconW(0,c.byref(self._icon())):
+            if self.board:
+                self.board.close()
             self.window=None
             self.ready.set()
             return

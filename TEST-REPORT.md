@@ -1,6 +1,20 @@
-# Codex Profile Manager 4.4.1 test report
+# Codex Profile Manager test report
 
-## Live notification check on Windows
+## Smart shortcuts and one-file Windows setup
+
+The Windows x64 run passed 85 Python tests, 25 PowerShell launcher checks and 28 WPF checks. One additional symlink test was skipped because the Windows account lacked symlink privileges. The Python suite also passed with the embedded interpreter.
+
+On this machine, the per-user installer placed the two shortcuts on the desktop and in Start. The taskbar pin was added separately through Explorer. Its target was the Smart launcher with no fixed profile arguments. The real, read-only status check selected the one responsive foreground desktop and reported the two other registrations stopped. The user's Auto-stop setting was unchanged.
+
+A separate test ran copies of the installed executables against three temporary registrations. It used the real selector and launch guard with simulated window discovery and activation. Stopping Account2 last automatically, then Account3 last manually in a separate run, selected the expected profile each time. The other registrations kept their Stop flags. These checks did not close or relaunch a live account.
+
+## Windows Notification Center
+
+The Windows run passed 78 Python tests, 21 launcher checks and 23 dashboard checks. One symlink test required unavailable privileges. A single failed Windows process query is retried once. Repeated failure blocks the stop.
+
+The test tray sent a native notification for a fictional profile. It withdrew the banner about 10.02 seconds after sending and retained one silent entry in Notification Center. Windows reported the entry at 12 and 14 seconds. Cancelling removed it. A separate test invoked the Windows activation callback with the live token and a mock launcher. Only the intended profile and desktop identity reached the launcher. The test measured API timing. Windows controls actual banner visibility.
+
+## Earlier checks with the previous countdown interface
 
 The test closed one idle profile window while another profile was active. The default Codex desktop was closed. With 55 seconds left, the test sent a simulated mouse click to the real countdown window owned by the installed tray monitor.
 
@@ -18,7 +32,7 @@ The test used two registered profiles with the owner's permission. The selected 
 
 This live check verified the outcome. It did not time the interval from the exact window-close event or send a test message. The separate timed check below measured the grace period. No account labels, process identifiers, logs or live screenshots are included.
 
-## Automated checks
+## 4.4.1 automated checks
 
 The local Windows run used Python 3.13 and Windows PowerShell 5.1. Of 114 checks, 113 passed and one was skipped.
 
@@ -34,7 +48,7 @@ Synthetic tests cover active turns, queued work, unreadable status, a task start
 
 - A timed Windows test used simulated profile metadata and two disposable Python processes. One exited after 60.2 seconds using real process handles. The other stayed alive.
 - A separate empty-registry test started the notification area monitor and confirmed that disabling it stopped the monitor.
-- The six dashboard images and four notification screenshots use fictional labels and simulated states.
+- Dashboard and notification screenshots use fictional labels and simulated states. The installer previews use the packaged setup interface.
 - Forced termination can lose unsaved work. Status metadata cannot cover every task or draft. Detached tools may remain active. A zero working-set estimate does not measure the change in available physical RAM.
 
-See the [4.3.0 test report](https://github.com/Amirreza-Zare/Codex-Profile-Manager/blob/v4.3.0/TEST-REPORT.md) for the earlier live manual Stop and Cancel checks.
+See the [earlier manual Stop and Cancel checks](https://github.com/Amirreza-Zare/Codex-Profile-Manager/blob/23ff3dd1f80eddf11ea9701919b09513d3365f94/TEST-REPORT.md) for the original Windows results.

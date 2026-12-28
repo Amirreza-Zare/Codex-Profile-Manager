@@ -2,6 +2,10 @@ $script:managerScriptPath = Join-Path $PSScriptRoot 'Codex-Profile-Manager.ps1'
 $script:managerDirectory = $PSScriptRoot
 $root = Join-Path $env:LOCALAPPDATA 'CodexProfileManager'
 $profilesRoot = Join-Path $root 'profiles'
+. (Join-Path $PSScriptRoot 'Smart-Shortcuts.ps1')
+$script:shortcutFolder = if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'runtime\python.exe')) {
+    Join-Path $root 'Shortcuts'
+} else { $script:managerDirectory }
 . (Join-Path $PSScriptRoot 'Public-Menu.ps1')
 . (Join-Path $PSScriptRoot 'Profile-Launch.ps1')
 . (Join-Path $PSScriptRoot 'Memory-Menu.ps1')
@@ -21,10 +25,14 @@ function Get-ShortcutFilename($entry) {
 }
 function Get-PublicShortcuts($entry) {
     $id = [regex]::Escape([string]$entry.Id)
-    @((Get-ChildItem -LiteralPath $script:managerDirectory -File -Filter 'Codex Public - *.lnk' -ErrorAction Stop) | Where-Object { $_.Name -match ('(?i)^Codex Public - .* \['+$id+'\]\.lnk$') })
+    if (-not (Test-Path -LiteralPath $script:shortcutFolder)) { return }
+    if ((Get-Item -Force -LiteralPath $script:shortcutFolder).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked shortcut directory.' }
+    @((Get-ChildItem -LiteralPath $script:shortcutFolder -File -Filter 'Codex Public - *.lnk' -ErrorAction Stop) | Where-Object { $_.Name -match ('(?i)^Codex Public - .* \['+$id+'\]\.lnk$') })
 }
 function Sync-ProfileShortcut($entry) {
-    $path = Join-Path $script:managerDirectory (Get-ShortcutFilename $entry)
+    $folder = [IO.Directory]::CreateDirectory($script:shortcutFolder)
+    if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Linked shortcut directory.' }
+    $path = Join-Path $script:shortcutFolder (Get-ShortcutFilename $entry)
     if (Test-Path -LiteralPath $path) {
         $existing = Get-Item -LiteralPath $path -Force
         if ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Refusing to overwrite a linked shortcut.' }
@@ -55,7 +63,7 @@ function Show-ShortcutTools {
     Write-ConsoleTitle 'PROFILE SHORTCUTS'
     $result=Sync-AllShortcuts
     Write-Host ("  Generated {0} shortcut(s); {1} failed." -f $result.Succeeded,$result.Failed)
-    Write-Host '  Look beside Open-Codex-Profiles.cmd for Codex Public - ... .lnk.'
+    Write-Host ("  Profile shortcuts: {0}" -f $script:shortcutFolder)
     Write-Host '  Copy a profile shortcut to your desktop for quick access.'
     return ($result.Failed -gt 0)
 }

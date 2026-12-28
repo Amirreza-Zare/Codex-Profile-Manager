@@ -125,11 +125,19 @@ def remove(root,native_home,key):
     return {'Id':key}  # Registration only: never remove stored data.
 
 
-def guard(root,native_home,key,*,launch=False,confirmed=False):
+def guard(root,native_home,key,*,launch=False,confirmed=False,smart=False):
     with manager_lock(safe(root,'v4')):
         p=lookup(root,native_home,key)
         legacy_guard(root,key)
-        if launch and policy.stopped(root,key) and not confirmed:
+        if smart:
+            from . import memory
+            # The shortcut contains no profile ID. Recheck the selection under
+            # the same lock used for registration, Stop and other launches.
+            live = memory.report(profiles_from_registry(root,native_home))
+            choice = policy.smart_target(policy.load(root), live, policy.watcher_status(root))
+            if not launch or not choice or choice['id'] != key:
+                raise SafeError('The launch target changed. Try ChatGPT Smart again.')
+        if launch and not smart and policy.stopped(root,key) and not confirmed:
             raise SafeError('This profile was stopped. Use Open and confirm reopening first.')
         if launch and p.mode=='Isolated':
             folder = safe(root,f'profiles/{key}')
@@ -160,6 +168,19 @@ def guard(root,native_home,key,*,launch=False,confirmed=False):
         active={k:v for k,v in old.items() if isinstance(v,(int,float)) and now<v<now+60}
         active[key]=now+25
         atomic_write(path,json_bytes(active))
-        if launch:
+        if launch and not smart:
             policy.record(root,key,False,'open')
         return {'profile':key}
+
+
+def smart_opened(root, native_home, key):
+    """The launcher holds the per-profile mutex until a real window is present."""
+    from . import memory
+    with manager_lock(safe(root, 'v4')):
+        profiles = profiles_from_registry(root, native_home)
+        legacy_guard(root, key)
+        rows = memory.desktop_roots(profiles, key)['processes']
+        if len(rows) != 1 or not rows[0]['Visible']:
+            raise SafeError('The selected window was not confirmed. Stop status was preserved.')
+        policy.record(root, key, False, 'open')
+        return {'profile': key}

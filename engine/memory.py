@@ -151,7 +151,7 @@ def _system(k):
     return {'pressure': int(info.dwMemoryLoad), 'total': int(info.ullTotalPhys), 'available': int(info.ullAvailPhys)}
 
 
-def _visible_pids():
+def _visible_order():
     user = ctypes.WinDLL('user32', use_last_error=True)
     proc_type = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
     user.EnumWindows.argtypes = (proc_type, wt.LPARAM)
@@ -160,19 +160,29 @@ def _visible_pids():
     user.IsWindowVisible.restype = wt.BOOL
     user.GetWindowThreadProcessId.argtypes = (wt.HWND, ctypes.POINTER(wt.DWORD))
     user.GetWindowThreadProcessId.restype = wt.DWORD
-    visible = set()
+    visible = {}
 
     @proc_type
     def collect(hwnd, _):
         if user.IsWindowVisible(hwnd):  # Include owned dialogs; auto trim must be conservative.
             pid = wt.DWORD()
             if user.GetWindowThreadProcessId(hwnd, ctypes.byref(pid)):
-                visible.add(pid.value)
+                visible.setdefault(pid.value, len(visible))
         return True
 
     if not user.EnumWindows(collect, 0):
         raise ctypes.WinError(ctypes.get_last_error())
+    user.GetForegroundWindow.restype = wt.HWND
+    foreground = user.GetForegroundWindow()
+    if foreground:
+        pid = wt.DWORD()
+        if user.GetWindowThreadProcessId(foreground, ctypes.byref(pid)) and pid.value in visible:
+            visible[pid.value] = -1
     return visible
+
+
+def _visible_pids():
+    return set(_visible_order())
 
 
 def _rows(k):
@@ -182,7 +192,12 @@ def _rows(k):
     result = []
     uncertain = False
     try:
-        observed = windows._read_processes()
+        try:
+            observed = windows._read_processes()
+        except subprocess.CalledProcessError:
+            # A transient CIM failure can otherwise reset the idle minute and
+            # show another notice. Discard partial output. Never reuse old PIDs.
+            observed = windows._read_processes()
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         raise SafeError('Windows process enumeration was unavailable.') from exc
     for row in observed:
@@ -270,7 +285,7 @@ def _collect(profiles):
     rows, uncertain = _rows(k)
     groups = assign_members(profiles, rows)
     try:
-        visible = _visible_pids()
+        visible = _visible_order()
     except OSError:
         visible = None
     system = _system(k)
@@ -280,6 +295,9 @@ def _collect(profiles):
         roots = [m for m in members if m.root]
         state = ('unknown' if uncertain else 'absent') if not roots else (
             'unknown' if visible is None else 'running' if any(m.pid in visible for m in members) else 'background')
+        # Only app windows count toward the launch order, never an editor or worker.
+        rank = min((visible[m.pid] for m in members if m.trimmable and visible and m.pid in visible),
+                   default=None)
         working = private = desktop_working = 0
         cpu = 0.0
         failed = 0
@@ -296,7 +314,8 @@ def _collect(profiles):
                 desktop_working += value['working']
         # Only a stable, complete set is eligible for trend/auto analysis.
         identity = group_identity(members)
-        reports.append({'id': profile.id, 'state': state, 'working': working, 'private': private,
+        reports.append({'id': profile.id, 'state': state, 'window_rank': rank,
+                        'working': working, 'private': private,
                         'desktop_working': desktop_working, 'cpu': cpu, 'identity': identity,
                         'root_identity': group_identity(roots),
                         'count': len(members), 'measured': len(members)-failed, 'partial': bool(failed or uncertain), 'roots': len(roots)})

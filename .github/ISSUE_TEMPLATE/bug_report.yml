@@ -7,7 +7,8 @@ body:
   - type: input
     id: versions
     attributes:
-      label: Manager, Windows, Python and Codex versions
+      label: Manager download date or commit, Windows and Codex versions
+      description: For a source checkout, also include your Python version.
     validations:
       required: true
   - type: textarea

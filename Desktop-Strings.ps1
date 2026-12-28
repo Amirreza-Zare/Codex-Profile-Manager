@@ -14,7 +14,15 @@ $script:English = @{
     BackgroundCount='{0} profiles'; BackgroundOne='1 profile'
     ProfileLabel='Profiles'; All='All'; Running='Running'; Background='Background'
     Add='Add profile'; Shortcuts='Shortcuts'; Tools='Console tools'; Refresh='Refresh (F5)'
-    Native='Default profile'; Isolated='Isolated profile'; Absent='No desktop'; Unknown='Unknown'
+    Native='Windows profile'; Isolated='Isolated profile'; Absent='No desktop'; Unknown='Unknown'
+    SmartHint='ChatGPT Smart currently opens this profile.'
+    SmartLinks='Create Smart shortcut'; Individual='Create separate shortcuts for all profiles'
+    SmartReady='ChatGPT Smart is on your desktop and in Start. Right-click it to pin it to the taskbar.'
+    ShortcutsBody='Current choice: {0}
+
+Smart focuses the most recent window or reopens a background profile. When all profiles are stopped, it opens the last one stopped. Your sign-ins stay separate.
+
+Use the Smart shortcut on your desktop or in Start. To pin it, right-click the shortcut and choose Pin to taskbar.'
     Open='Open'; Focus='Focus'; Reopen='Reopen'; Stop='Stop'; More='Profile actions'
     Processes='{0} processes'; SingleProcess='1 process'; Private='Private memory  {0}'
     Empty='No matching profiles'; First='Add a profile to get started.'
@@ -30,7 +38,7 @@ $script:English = @{
     Close='Close window'; CloseBody='Save your work first. Codex may keep running in the background. Use Stop after closing the window to end its verified processes.'
     AddBody='Enter a label for your new isolated profile. Codex will store its sign-in tokens in a local file. Keep that file private. Sign in through Codex after opening this profile.'
     Create='Create profile'; Saved='Saved'; Added='Profile created. Open it to sign in.'; Removed='Registration removed. Profile data retained.'
-    Renamed='Profile renamed.'; Trimmed='Trimmed {0} desktop processes.'; LinksCreated='Created {0} shortcuts in the launcher folder.'
+    Renamed='Profile renamed.'; Trimmed='Trimmed {0} desktop processes.'; LinksCreated='Created {0} profile shortcuts.'
     CloseRequested='Close requested. Check the current status before using Stop.'
     Demo='Preview uses sample data. No changes were made.'
     HelpBody='Running means a window is visible. Background means the desktop is still active without a visible window. No desktop means no matching main process was found. Independent workers can remain.
@@ -54,7 +62,15 @@ $script:Persian = @{
     BackgroundCount='{0} پروفایل'; BackgroundOne='۱ پروفایل'
     ProfileLabel='پروفایل‌ها'; All='همه'; Running='در حال اجرا'; Background='پس‌زمینه'
     Add='پروفایل جدید'; Shortcuts='ساخت میان‌برها'; Tools='ابزارهای کنسول'; Refresh='به‌روزرسانی (F5)'
-    Native='پروفایل پیش‌فرض'; Isolated='پروفایل مجزا'; Absent='دسکتاپ بسته'; Unknown='نامشخص'
+    Native='پروفایل ویندوز'; Isolated='پروفایل مجزا'; Absent='دسکتاپ بسته'; Unknown='نامشخص'
+    SmartHint='میان‌بر ChatGPT Smart در حال حاضر این پروفایل را باز می‌کند.'
+    SmartLinks='ساخت میان‌بر هوشمند'; Individual='ساخت میان‌بر جداگانه برای هر پروفایل'
+    SmartReady='میان‌بر هوشمند در دسکتاپ و منوی Start ساخته شد. برای پین کردن روی آن راست‌کلیک کنید.'
+    ShortcutsBody='انتخاب فعلی «{0}» است.
+
+میان‌بر هوشمند آخرین پنجره یا پروفایل پس‌زمینه را باز می‌کند. اگر همه متوقف باشند، آخرین پروفایلی که متوقف شده باز می‌شود. اطلاعات ورود هر حساب جدا می‌ماند.
+
+این میان‌بر در دسکتاپ و منوی Start قرار می‌گیرد. برای افزودن به نوار وظیفه روی آن راست‌کلیک کنید و Pin to taskbar را بزنید.'
     Open='باز کردن'; Focus='نمایش'; Reopen='بازگشایی'; Stop='توقف'; More='گزینه‌های پروفایل'
     Processes='{0} پردازش'; SingleProcess='۱ پردازش'; Private='حافظهٔ اختصاصی  {0}'
     Empty='پروفایلی با این وضعیت پیدا نشد.'; First='برای شروع یک پروفایل بسازید.'
@@ -70,7 +86,7 @@ $script:Persian = @{
     Close='بستن پنجره'; CloseBody='ابتدا کارهایتان را ذخیره کنید. اگر کدکس بعد از بستن پنجره در پس‌زمینه فعال ماند، برای پایان دادن به پردازش‌هایش «توقف» را بزنید.'
     AddBody='نامی برای پروفایل جدید وارد کنید. کدکس اطلاعات ورود را در یک فایل محلی ذخیره می‌کند. این فایل را خصوصی نگه دارید. پس از باز کردن پروفایل در خود کدکس وارد حساب شوید.'
     Create='ساخت پروفایل'; Saved='ذخیره شد'; Added='پروفایل ساخته شد. برای ورود به حساب آن را باز کنید.'; Removed='پروفایل از فهرست حذف شد. فایل‌ها محفوظ ماندند.'
-    Renamed='نام پروفایل تغییر کرد.'; Trimmed='مصرف حافظهٔ {0} پردازش دسکتاپ بهینه شد.'; LinksCreated='{0} میان‌بر در پوشهٔ برنامه ساخته شد.'
+    Renamed='نام پروفایل تغییر کرد.'; Trimmed='مصرف حافظهٔ {0} پردازش دسکتاپ بهینه شد.'; LinksCreated='{0} میان‌بر برای پروفایل‌ها ساخته شد.'
     CloseRequested='درخواست بستن پنجره ارسال شد. پیش از توقف، وضعیت را بررسی کنید.'
     Demo='این پیش‌نمایش از داده‌های نمونه استفاده می‌کند. تغییری انجام نشد.'
     HelpBody='«در حال اجرا» یعنی پنجره باز است. «پس‌زمینه» یعنی پنجره بسته است ولی پردازش دسکتاپ هنوز فعال است. «دسکتاپ بسته» یعنی پردازش اصلی پیدا نشد. ممکن است ابزارهای مستقل فعال باشند.

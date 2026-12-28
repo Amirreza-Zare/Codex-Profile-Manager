@@ -45,8 +45,16 @@ function Invoke-DesktopOperation($action, $key, $identity, $label, $activity, $l
             'Shortcuts' {
                 $result = Sync-AllShortcuts
                 if ($result.Failed) { throw 'Some shortcuts could not be generated. Check write access to this folder.' }
+                if ($result.Succeeded) {
+                    Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList ('"'+$script:shortcutFolder+'"')
+                }
                 $message = 'LinksCreated'
                 $amount = $result.Succeeded
+            }
+            'SmartLinks' {
+                $link = Sync-SmartShortcuts
+                Start-Process -FilePath (Join-Path $env:SystemRoot 'explorer.exe') -ArgumentList ('/select,"'+$link+'"')
+                $message = 'SmartReady'
             }
             'Remove' { Remove-Registration $entry; $message = 'Removed' }
             'Add' {

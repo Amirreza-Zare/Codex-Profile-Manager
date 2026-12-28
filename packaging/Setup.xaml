@@ -1,0 +1,59 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Title="Codex Profile Manager" WindowStartupLocation="CenterScreen" SizeToContent="Height"
+        Width="512" ResizeMode="NoResize" Background="#11121A" Foreground="#F6F4FF" FontFamily="Segoe UI" FontSize="14">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="#252636"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="18,10"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Name="Plate" Background="{TemplateBinding Background}" CornerRadius="9" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Plate" Property="Opacity" Value=".84"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Plate" Property="Opacity" Value=".68"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Plate" Property="Opacity" Value=".45"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Foreground" Value="#FFF6C5"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <StackPanel Margin="26,24,26,26" Name="Panel">
+        <DockPanel>
+            <Image Name="Logo" Width="54" Height="54" DockPanel.Dock="Left" Margin="0,0,14,0"/>
+            <Button DockPanel.Dock="Right" Name="Language" Content="فارسی" VerticalAlignment="Center" Padding="12,7"/>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock FontSize="21" FontWeight="SemiBold" Text="Codex Profile Manager" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                <TextBlock Name="Intro" Foreground="#B7B6CD" Text="Install for this Windows user" Margin="0,4,0,0"/>
+            </StackPanel>
+        </DockPanel>
+        <Border Padding="18" Margin="0,23,0,16" CornerRadius="14" BorderBrush="#40365B" BorderThickness="1">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#262039" Offset="0"/>
+                    <GradientStop Color="#191923" Offset="1"/>
+                </LinearGradientBrush>
+            </Border.Background>
+            <StackPanel>
+                <TextBlock Foreground="#CBB6FF" Text="✦   ChatGPT Smart" FontWeight="SemiBold" FontSize="16" FlowDirection="LeftToRight" HorizontalAlignment="Left"/>
+                <TextBlock Name="Smart" TextWrapping="Wrap" Foreground="#E7E4F6" Margin="0,7,0,16" LineHeight="22"
+                           Text="Return to your most recent window. If every profile is stopped, open the last one stopped."/>
+                <Separator Background="#423859"/>
+                <TextBlock Name="Details" TextWrapping="Wrap" Foreground="#CDCBDF" Margin="0,12,0,0" LineHeight="22"
+                           Text="Adds Smart and the manager to your desktop and Start menu. Each profile keeps its own sign-in and chats."/>
+            </StackPanel>
+        </Border>
+        <TextBlock Name="Info" TextWrapping="Wrap" Foreground="#B3B2C8" LineHeight="20"
+                   Text="Requires the official Codex desktop app. Python is included. Auto-stop settings stay as they are."/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+            <Button Name="Cancel" IsCancel="True" Content="Cancel" Margin="0,0,10,0"/>
+            <Button Name="Install" IsDefault="True" Content="Install and open" FontWeight="SemiBold" Background="#7040DF"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

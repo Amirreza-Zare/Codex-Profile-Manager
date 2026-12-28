@@ -151,16 +151,20 @@ class Monitor:
         self.timers = Timers()
         self.generation = None
         self.visibility = {}
+        self.focus_roots = {}
+        self.focus = None
         self.last_error = set()
 
     def scan(self, settings, now=None):
         if self.generation != settings['generation']:
             self.timers = Timers()
+            self.focus = None
             self.generation = settings['generation']
         profiles = profiles_from_registry(self.root,self.native)
         _,groups,data = memory._collect(profiles)
         current = time.monotonic() if now is None else now
         self.visibility.clear()
+        self.focus_roots.clear()
         self.background = {}
         waiting = {}
         for profile,row in zip(profiles,data['profiles']):
@@ -170,6 +174,12 @@ class Monitor:
             members = {m.pid for m in groups[key]}
             if members and row['state'] in ('running','background'):
                 self.visibility[key] = (members, row['state']=='running')
+            if row['state']=='running' and not row['partial'] and row['roots']==1:
+                for member in groups[key]:
+                    if getattr(member,'trimmable',False):
+                        self.focus_roots[member.pid] = (key,row['root_identity'])
+                if row.get('window_rank') == -1:
+                    self.focus = {'id':key, 'root':row['root_identity'], 'at':time.time()}
             state = activity.check(profile) if row['state']=='background' else 'unknown'
             remaining,notice = self.timers.observe(row,event,state,current)
             observation = self.timers.items.get(key)
@@ -190,7 +200,7 @@ class Monitor:
                              lambda: self.allowed() and not self.opening(key))
                 self.timers.items.pop(key,None)
                 self.last_error.discard(key)
-                self.notify(label,'stopped',key)
+                self.background.pop(key, None)  # Successful auto-stop is silent.
             except (OSError,ValueError,TypeError,SafeError):
                 self.timers.items[key].deadline = None
                 if key not in self.last_error:
@@ -200,7 +210,14 @@ class Monitor:
 
     def changed(self):
         # Cheap window-only polling avoids launching a CIM query every second.
-        visible = memory._visible_pids()
+        order = memory._visible_order()
+        visible = set(order)
+        # Remember only a registered foreground desktop, never window titles
+        # or activity in other apps. Persist with the next normal status update.
+        foreground = next((pid for pid, rank in order.items() if rank == -1), None)
+        if foreground in self.focus_roots:
+            key, root = self.focus_roots[foreground]
+            self.focus = {'id':key, 'root':root, 'at':time.time()}
         changed = False
         for key,(members,was_visible) in self.visibility.items():
             present = bool(visible & members)
@@ -244,7 +261,7 @@ def watch(root,native,tray):
                 waiting=monitor.scan(settings)
                 tray.board.post(monitor.background)
                 tick=time.time()
-                atomic_write(safe(root,'v4/auto-status.json'),json_bytes({'at':tick,'waiting':waiting}))
+                atomic_write(status,json_bytes({'at':tick,'waiting':waiting,'focus':monitor.focus}))
                 delay = min([SCAN if waiting or any(not v for _,v in monitor.visibility.values()) else 15]
                             + [max(1,v['deadline']-tick) for v in waiting.values()])
                 if any(not event['stopped'] and key not in monitor.visibility and 0<=tick-event['at']<12

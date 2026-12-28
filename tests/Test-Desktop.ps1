@@ -25,6 +25,12 @@ Check ($ui.Rows.Children[1].FindName('Stop').IsEnabled) 'Stop available for a kn
 Check ($ui.Rows.Children[2].FindName('Stop').Visibility -eq 'Collapsed') 'Stop hidden for a visible desktop'
 Check ($ui.Rows.Children[0].FindName('Stop').Visibility -eq 'Collapsed') 'Stop hidden when desktop absent'
 Check-Render 1030 706
+Check ($ui.Rows.Children[2].FindName('SmartBadge').Visibility -eq 'Visible' -and $ui.Rows.Children[0].FindName('SmartBadge').Visibility -eq 'Collapsed') 'Only the current Smart target is marked'
+Click-Control $ui.Shortcuts
+Check ($ui.DialogBody.Text.Contains('Account3') -and $pendingDialog.Action -eq 'SmartLinks') 'Smart shortcut previews the selected profile'
+Click-Control $ui.Confirm
+Check ($ui.NoticeText.Text -eq $words.Demo -and -not $job) 'Preview cannot install shortcuts'
+Click-Control $ui.Dismiss
 Click-Control $ui.Background
 Check ($ui.Rows.Children.Count -eq 1) 'Background filter'
 Click-Control $ui.Rows.Children[0].FindName('Stop')
@@ -39,6 +45,11 @@ Click-Control $ui.All
 Click-Control $ui.Language
 Check ($ui.Screen.FlowDirection -eq 'RightToLeft' -and $ui.AddLabel.Text -eq $Persian.Add) 'Persian layout'
 Check-Render 800 540
+Click-Control $ui.Shortcuts
+Check ($ui.Confirm.Content -eq $Persian.SmartLinks -and $ui.DialogBody.Text.Contains('Account3')) 'Persian Smart dialog'
+Click-Control $ui.Options.Children[0]
+Check ($ui.NoticeText.Text -eq $words.Demo -and -not $job) 'Individual profile shortcuts remain available'
+Click-Control $ui.Dismiss
 Click-Control $ui.Add
 Check (-not $ui.Confirm.IsEnabled) 'Cannot add blank profile'
 $ui.LabelField.Text = 'Example'

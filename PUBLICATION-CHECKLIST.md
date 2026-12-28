@@ -1,16 +1,18 @@
 # GitHub publication checklist
 
-Use this checklist for future releases. See [the test report](TEST-REPORT.md) for checks completed on 4.4.1.
+Use this checklist with the [test report](TEST-REPORT.md) for the current Windows release.
 
 ## Prepared in this package
 
-- Source-only allowlisted tree; no actual profiles, auth files, logs, database files, binary runtime or prior Sync/export engine.
-- English README and test report, changelog, security and contribution guidance, third-party notices, issue template, and Windows CI workflow.
+- The source tree includes only reviewed files. Exclude all profiles, credentials, logs, databases, runtime binaries and generated shortcuts from Git.
+- Check the English and Persian instructions, test report, changelog, security and contribution guidance, third-party notices, issue template and Windows CI workflow.
 - Limited process metadata and package/SID/session checks; explicit consent for file storage and close/force/restart; conservative opt-in memory trim; no app/network credentials read or transmitted by this manager.
 
 ## Release checks
 
-Use the WPF preview and sample notifications with fictional labels for screenshots. Check the images and the final ZIP for personal data. Verify that Auto-stop is off for a new installation, that active or unreadable status blocks it, and that reopening cancels the timer. Check multiple simultaneous notifications and confirm that clicking a countdown restores only its original profile. Verify a real automatic stop with an idle test profile and check that another profile remains responsive.
+For the optional installer, verify the upstream runtime digest and installed license file. Check that the ZIP contains exactly one Setup executable. Test installation as an ordinary user, a second installation, both launcher targets, and pinning through the Windows shell. Verify the last stopped account with at least three disposable registrations. Confirm the original Store icon still uses its own Windows profile. Inspect the package for profiles, generated links and local paths before publication.
+
+Use the WPF preview and sample notifications with fictional labels for screenshots. Check the images and the final ZIP for personal data. Verify that Auto-stop is off for a new installation, that active or unreadable status blocks it, and that reopening cancels the timer. Check multiple simultaneous notifications and confirm that clicking a one-minute notice restores only its original profile. Check that the native banner is withdrawn after about ten seconds, that its entry remains available in Notification Center until cancelled or expired, and that dismissed notices stay dismissed. Verify that there is no final reminder. Verify a real automatic stop with an idle test profile and check that another profile remains responsive.
 
 Test the Persian and English layouts. With two disposable profiles, close one window, cancel Stop once, then confirm Stop. Check that the selected processes exit, the other window stays usable and reopening restores the original profile. Reopen a window during confirmation to check refusal on changed state.
 

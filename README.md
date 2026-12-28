@@ -1,161 +1,166 @@
 # Codex Profile Manager
 
-Manage local Codex Desktop profiles on Windows. See which profiles still use RAM after their windows close, then stop them manually or let **Auto-stop** wait for 60 idle seconds.
+Switch between local Codex Desktop profiles on Windows, see which ones still use memory and stop a background profile when you are finished. **ChatGPT Smart** brings back your most recent window. If every profile is stopped, it opens the last one stopped.
 
-**[Download v4.4.1 for Windows](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/download/v4.4.1/Codex-Profile-Manager-v4.4.1-Windows.zip)** · [SHA-256](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/download/v4.4.1/SHA256SUMS.txt) · [Installation](#requirements-and-installation) · [Auto-stop](#auto-stop) · [Manual Stop](#stop-a-background-profile) · [نمای فارسی](docs/screenshots/dashboard-fa.png)
+**[Download the Windows installer ZIP](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/latest/download/Codex-Profile-Manager-Windows.zip)** · [SHA-256 checksums](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/latest/download/SHA256SUMS.txt) · [Release notes](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/latest) · [راهنمای فارسی](#persian)
 
-![Account2 has about 46 seconds left before Auto-stop. Account3 is running.](docs/screenshots/dashboard-en.png)
+![The purple sparkle marks Account3 as the Smart choice. Account2 is using 1.17 GB in the background.](docs/screenshots/dashboard-en.png)
 
-*All screenshots use fictional profiles. Run `Preview-Interface.cmd` to explore the dashboard without accessing your accounts.*
+*All screenshots use fictional profiles. This independent Windows utility works with the official Codex desktop app.*
 
-## What's new in 4.4.1
+## Install on Windows
 
-**Clicking the countdown now reopens the profile that sent it.** In 4.4.0, Windows could open the default Codex account instead. The manager now displays its own notifications near the taskbar and checks the profile ID and running desktop before reopening.
+Use Windows 10 or 11 x64 with Windows PowerShell 5.1 and the Microsoft Store/MSIX `OpenAI.Codex` desktop app installed. Setup includes Python and runs under your Windows account.
 
-| Account2 · Auto-stop countdown | Account3 · Activity detected |
+1. Download **Codex-Profile-Manager-Windows.zip** above. The ZIP contains just **Codex-Profile-Manager-Setup.exe**.
+2. Extract the file, run it as your normal user and choose **Install and open**. Choose **فارسی** on the installer for the Persian interface.
+3. Open **Codex Profile Manager** to add a profile or choose one yourself. Complete any sign-in inside the official app.
+4. Use **ChatGPT Smart** on your desktop or in Start for everyday launches. To keep it on the taskbar, right-click the shortcut and choose **Pin to taskbar**. On some Windows menus, select **Show more options** first.
+
+<p align="center">
+  <img src="docs/screenshots/setup-en.png" width="460" alt="The English installer with the Install and open button">
+</p>
+
+The installer is unsigned. You can compare the ZIP's SHA-256 with the [published checksums](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/latest/download/SHA256SUMS.txt) using `Get-FileHash .\Codex-Profile-Manager-Windows.zip -Algorithm SHA256` in PowerShell.
+
+## ChatGPT Smart
+
+Look for the **purple sparkle** next to a profile name. It shows the choice at the last dashboard refresh. Press **F5** for an update. Smart checks again when you click it.
+
+| What is open? | What Smart does |
 |---|---|
-| ![Countdown for Account2 with 59 seconds left and a Reopen button](docs/screenshots/notification-countdown-en.png) | ![Account3 has an active task. Auto-stop is paused.](docs/screenshots/notification-busy-en.png) |
+| One or more visible windows | Focuses the most recent matching window using Windows foreground and window order. |
+| Only background profiles | Reopens the most recently used eligible profile. The optional tray monitor remembers foreground changes. Without it, Smart uses recorded launches. |
+| All profiles stopped | Opens the last profile stopped manually or by Auto-stop. A repeated cleanup of a returning process does not change this order. |
+| No recorded history | Starts with the registered Windows profile, or the only available profile. |
+| Missing or conflicting information | Stops the launch and asks you to choose a profile in the manager. |
 
-- Click the countdown or **Reopen** to restore that window and cancel its timer. Click **×** to dismiss the notice and keep the timer running.
-- Each notification has its own target, even when several appear together. A stale notice cannot reopen a stopped or replaced desktop. Clicking a notice cannot force a restart.
-- The notification shows the remaining seconds and disappears when you reopen the profile. It does not go into Windows Notification Center.
+In the example, Account3 is running in the first screenshot. After both profiles stop, Account2 gets the sparkle because it stopped last. A click on Smart opens Account2. Account3 stays stopped.
 
-**Upgrading from 4.4.0?** If the old monitor is running, turn off Auto-stop from its tray menu first. Close the old dashboard, extract the new ZIP into a fresh folder, launch `Open-Codex-Profiles.cmd`, then enable Auto-stop again. Use **Shortcuts** to regenerate launchers for the new folder.
-
-<details>
-<summary>فارسی · نمای راست‌به‌چپ و راهنمای توقف پروفایل</summary>
-
-![داشبورد فارسی مدیریت پروفایل‌ها با نمایش مصرف رم و دکمهٔ توقف حساب پس‌زمینه](docs/screenshots/dashboard-fa.png)
-
-<p dir="rtl"><strong>تغییر نسخهٔ ۴٫۴٫۱</strong> — با کلیک روی اعلان شمارش معکوس، همان پروفایل دوباره باز می‌شود. در نسخهٔ قبلی ممکن بود ویندوز حساب پیش‌فرض را باز کند. هر اعلان شناسهٔ پروفایل و پردازش مربوط به خودش را بررسی می‌کند. اعلان قدیمی نمی‌تواند پروفایل متوقف‌شده را باز کند.</p>
-
-| شمارش معکوس | توقف به‌تعویق‌افتاده |
+| See the current choice | After both profiles stop |
 |---|---|
-| ![اعلان فارسی بازگشایی حساب نمونه و زمان باقی‌مانده](docs/screenshots/notification-countdown-fa.png) | ![هشدار فارسی ادامهٔ فعالیت و تعویق توقف خودکار](docs/screenshots/notification-busy-fa.png) |
+| [![Smart shortcut settings select Account3](docs/screenshots/smart-en.png)](docs/screenshots/smart-en.png) | [![Account2 is selected with both profiles stopped](docs/screenshots/smart-stopped.png)](docs/screenshots/smart-stopped.png) |
 
-<p dir="rtl">اگر از نسخهٔ ۴٫۴٫۰ استفاده می‌کنید، ابتدا توقف خودکار را از منوی کنار ساعت خاموش کنید و پنل قبلی را ببندید. فایل ZIP را در پوشه‌ای تازه استخراج کنید. به ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی، کدکس دسکتاپ و پایتون ۳٫۱۳ یا جدیدتر نیاز دارید. فایل <code>Open-Codex-Profiles.cmd</code> را اجرا کنید، زبان فارسی را انتخاب کنید و در صورت نیاز میان‌برهای جدید بسازید.</p>
+Clicking **ChatGPT Smart** explicitly requests a reopen, so it can open the selected stopped profile without an extra prompt. It verifies the window before clearing the Stop flag. It never forces a restart. The **original Store icon** still opens the Windows profile. Each profile keeps its sign-in, chats and local settings in its own location.
 
-<p dir="rtl"><strong>ابتدا کارتان را ذخیره کنید.</strong> کنار حساب مورد نظر «توقف» را بزنید. نام پروفایل و تعداد پردازش‌ها را بررسی کنید و «توقف پروفایل» را تأیید کنید. این کار ممکن است فعالیت‌های ناتمام را قطع کند. اطلاعات ورود و فایل‌های پروفایل حفظ می‌شوند.</p>
+Use **Shortcuts → Create Smart shortcut** to restore the desktop and Start links. For a fixed destination, choose **Create separate shortcuts for all profiles**.
 
-<p dir="rtl">توقف خودکار در نصب تازه خاموش است. برای فعال‌کردن آن، گزینهٔ «توقف خودکار» پایین پنل را بزنید و تأیید کنید. ناظر کنار ساعت ویندوز پس از بستن پنل هم به کار ادامه می‌دهد. بعد از بستن آخرین پنجرهٔ هر پروفایل، یک دقیقه فرصت دارید آن را دوباره باز کنید. کوچک‌کردن پنجره یا بستن یک گفت‌وگو در پنجره‌ای که باز مانده زمان‌سنج را فعال نمی‌کند.</p>
+## Auto-stop and Windows notifications
 
-<p dir="rtl">اگر کاری فعال یا در صف باشد یا وضعیت مشخص نباشد، برنامه هشدار می‌دهد و توقف عقب می‌افتد. پس از تأیید بی‌کاری، یک دقیقهٔ کامل از نو شروع می‌شود. روی پیام شمارش معکوس یا «بازگشایی» بزنید تا همان پروفایل باز و توقف لغو شود. دکمهٔ × فقط پیام را می‌بندد. این پیام‌ها در مرکز اعلان ویندوز ذخیره نمی‌شوند.</p>
+**Auto-stop is off on a fresh install.** To enable it, select **Auto-stop off → Enable** at the bottom of the dashboard. A tray monitor stays active when you close the manager.
 
-![هشدار توقف دستی هنگام فعال بودن گفت‌وگو یا کار در صف](docs/screenshots/busy-warning-fa.png)
+- Close the last window of a profile. Minimizing the window or closing one conversation in an open window keeps the profile running.
+- If a task is active, queued or cannot be verified, the monitor warns you and waits. Once the profile is idle, a full **60 seconds** must pass before it can stop.
+- Windows receives one static notice at the start of the minute. The manager withdraws the banner after about **10 seconds**. The notice remains in Notification Center while the timer is valid. Windows settings can affect banner visibility.
+- Click the notice or **Reopen** to restore that specific profile and cancel the timer. Dismissing the notice leaves the timer running. There is no final reminder or success alert.
 
-</details>
-
-## Auto-stop
-
-Auto-stop is off on a fresh install. Save your drafts, select **Auto-stop off** at the bottom of the dashboard, then choose **Enable**. The green dot indicates that the monitor is reporting its status. The dashboard updates its estimate on refresh. The notification counts down in seconds.
-
-| Enable the timer | Review a busy profile | After a verified stop |
-|---|---|---|
-| [![Enable Auto-stop confirmation](docs/screenshots/enable-auto-stop.png)](docs/screenshots/enable-auto-stop.png) | [![Stop anyway warning when a task is active](docs/screenshots/busy-warning-en.png)](docs/screenshots/busy-warning-en.png) | [![Account2 stopped with zero processes while Account3 stays open](docs/screenshots/stopped-en.png)](docs/screenshots/stopped-en.png) |
-
-The tray monitor stays active after you close the dashboard. Turn it off from the icon menu or the dashboard to cancel all timers. No Windows service or startup task is installed. After signing in to Windows again, use this version of the manager or one of its shortcuts to start the monitor.
-
-- Close the **last window** of a profile to start a 60-second idle period. Minimizing, switching apps or closing a single chat in a visible window leaves the profile running. Reopen to cancel. A background desktop already hidden at startup is left alone unless previously stopped.
-- An active turn, queue, active goal or unreadable status postpones the stop. The manager's notification and dashboard labels explain the delay. Once idle, the full minute starts again. Rechecks, high CPU use, lock screens and process changes can lengthen the wait.
-- Manual and automatic Stop both remember the profile by ID. Reopening from this manager or its shortcuts asks for confirmation, even after a rename. If another program starts a stopped profile in the background, the monitor checks again after at least 10 seconds before stopping an idle group. It leaves visible windows alone. External launches and older copies of the manager cannot be blocked at the OS level.
-- Forced exit can lose unsaved work. Detection uses local status metadata and cannot guarantee that every external tool, unsent draft or newly started task is visible. Manual Stop displays an extra warning for busy or uncertain profiles.
-
-## Dashboard features
-
-| Feature | How to use it |
+| Sample idle notice | Sample active-task warning |
 |---|---|
-| Windows dashboard | Double-click `Open-Codex-Profiles.cmd` to open the WPF interface. Switch between English and right-to-left Persian in the title bar. |
-| Profile filters | Select **All**, **Running** or **Background**. Use **Open**, **Focus** or **Reopen** to reach a profile's window. |
-| Memory overview | Compare system memory, total Codex RAM and the share used by background profiles. Each row shows estimated RAM and a process count. Hover over the RAM value to see private memory. |
-| Background stop | Select **Stop** to end one verified background desktop and its recognized helpers after confirmation. |
-| Profile tools | Use **Add profile** to create an isolated profile. The **…** menu offers rename, close window, trim memory and registration removal when applicable. **Shortcuts** creates launcher links. |
-| Automatic refresh | The dashboard checks status every 20 seconds while open. It pauses when minimized, during a dialog or while an action runs. Press **F5** to refresh immediately. |
+| ![Account2 gets one minute to reopen](docs/screenshots/notification-countdown-en.png) | ![Account3 waits until its task finishes](docs/screenshots/notification-busy-en.png) |
 
-In a live Windows check, Auto-stop closed the idle background profile. Repeated checks more than a minute later found zero matching processes and confirmed that the other profile kept its original, responsive window. See the [test report](TEST-REPORT.md) for coverage and limitations. The MSIX launch arrangement is unofficial and can change between Codex versions.
+Windows controls the appearance of the notifications. The dashboard shows the remaining time. Activity checks, a locked screen, heavy CPU use or process changes may extend the wait. A previously stopped profile that silently returns in the background receives an idle recheck after at least 10 seconds. Visible windows stay open.
+
+You can disable monitoring from the tray or dashboard. After signing in to Windows again, open the manager or use one of its shortcuts to start the enabled monitor. The installer creates no startup task or service.
 
 ## Stop a background profile
 
-In the example above, **Account2** still uses **1.17 GB** after its window closed. **Account3** has a visible window. To stop only Account2, follow these steps.
+**Save drafts and check for unfinished work before stopping.** Select **Background → Stop**, check the name and process count, then select **Stop profile**. If the warning says a task is active, choose **Cancel** to let it finish. **Stop anyway** forces exit and may lose work.
 
-1. **Save your work.** A background profile can still be processing a task. A forced exit can interrupt that task and lose unsaved work.
-2. Select **Background** and click **Stop** beside Account2. Check the profile name and process count, then choose **Stop profile**.
-3. If a chat or queued task is active, choose **Cancel** to let it finish. **Stop anyway** can interrupt it.
-4. Wait for the exit confirmation. To use the profile again, choose **Open** and confirm the prompt. Its registration and sign-in files stay on disk.
+| Enable Auto-stop | Check an active task | Verify a stop |
+|---|---|---|
+| [![Review Auto-stop before enabling it](docs/screenshots/enable-auto-stop.png)](docs/screenshots/enable-auto-stop.png) | [![Cancel or stop a busy profile](docs/screenshots/busy-warning-en.png)](docs/screenshots/busy-warning-en.png) | [![Account2 has zero matching processes and Account3 stays open](docs/screenshots/stopped-en.png)](docs/screenshots/stopped-en.png) |
 
-The manager checks the selected group again before stopping it. If a window appears, the group changes or ownership is uncertain, refresh and review the profile. Once the main process exits, helpers have time to shut down before the manager ends any verified survivors. It checks each selected process for exit before reporting success.
+The manager rechecks ownership, process identities and window visibility before a stop. A changed group or uncertain match blocks the action. Independent tools can remain active. If Windows refuses an exit midway, some processes may already have stopped. To reopen a stopped profile by name, choose **Open** and confirm. Renaming a profile preserves its Stop status.
 
-Independent tools and detached workers can remain active. If Windows refuses an exit midway, some processes may already have stopped. Automatic termination requires [Auto-stop](#auto-stop) to be enabled.
+<a id="persian"></a>
 
-**Prefer to keep the profile running?** Use **… → Trim memory** for a one-time working-set trim. Memory use can grow again.
+## راهنمای فارسی
 
-## Requirements and installation
+<p dir="rtl"><a href="https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/latest/download/Codex-Profile-Manager-Windows.zip"><strong>دانلود فایل نصب ویندوز</strong></a> · <a href="https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/latest/download/SHA256SUMS.txt">بررسی صحت فایل</a></p>
 
-1. Windows 10/11 x64, Windows PowerShell 5.1, and the installed Microsoft Store/MSIX `OpenAI.Codex` Desktop app. Other package layouts are not supported.
-2. Install a supported **Python 3.13 or newer** from [python.org/downloads/windows](https://www.python.org/downloads/windows/) and make `python.exe` available on PATH. No pip dependencies or runtime download are required by the manager. If necessary, set `CPM_PYTHON` to the full path of a trusted installed `python.exe` in your user environment. The manager refuses the unconfigured Windows Store alias.
-3. Extract the source archive into a new local folder (do not mix it with an older edition). Review the files. If Windows marks a reviewed archive as downloaded and execution is blocked, unblock that specific archive before extraction, provided your organization's rules allow it. Do not change global execution policy or request administrator rights. The included launcher uses process-scoped RemoteSigned and respects higher-priority policy.
-4. Open `Open-Codex-Profiles.cmd` as your normal, non-elevated user. Choose **Open**, **Reopen** or **Focus** beside a profile. **Add profile** creates an isolated registration after acknowledgment. Login takes place only inside the official Codex app. **Shortcuts** generates `Codex Public - ... .lnk` links beside the launcher.
+<p dir="rtl">برنامهٔ رسمی Codex باید از قبل روی ویندوز ۱۰ یا ۱۱ نسخهٔ ۶۴ بیتی نصب باشد. فایل ZIP را از لینک بالا بگیرید. تنها فایل داخل آن را استخراج و اجرا کنید، «فارسی» را بزنید و «نصب و اجرا» را انتخاب کنید. نصب‌کننده بدون دسترسی مدیر سیستم اجرا می‌شود و پایتون را همراه دارد. این فایل امضای دیجیتال ندارد.</p>
 
-**Upgrading from an earlier edition:** use a new directory. Existing `%LOCALAPPDATA%\CodexProfileManager\profiles.json` registrations and `%USERPROFILE%\.codex` are retained. The public edition reads the registry from that location (legacy email metadata is not returned to the UI) and never imports or copies auth files. Existing compatible isolated configs are used unchanged. Existing credentials may keep working, but session expiry or changes to Codex can require normal login again. Do not delete the old data directories. Do not run old Sync/Restore operations alongside this edition. Pending legacy recovery is blocked, not repaired. Old shortcuts outside the new directory still point to the old edition; replace with the newly generated shortcuts.
+<p align="center"><img src="docs/screenshots/setup-fa.png" width="460" alt="پنجرهٔ فارسی نصب برنامه"></p>
 
-## Dashboard and console
+<p dir="rtl">بعد از نصب، دو میان‌بر روی دسکتاپ و در منوی Start دارید. برای افزودن حساب، بررسی مصرف رم یا انتخاب مستقیم یک پروفایل، <strong>Codex Profile Manager</strong> را باز کنید. برای برگشت به آخرین حساب از <strong>ChatGPT Smart</strong> استفاده کنید. برای پین کردن همین میان‌بر روی نوار وظیفه، روی آن راست‌کلیک کنید و <strong>Pin to taskbar</strong> را بزنید.</p>
 
-**Console tools** opens the original text menu, including Memory Watch and Restart. You can also run `Open-Codex-Profiles.cmd /console`. The dashboard installs no persistent service.
+![ستارهٔ بنفش کنار حساب نمونهٔ انتخاب‌شده و وضعیت فعالیت حساب دیگر](docs/screenshots/dashboard-fa.png)
 
-To try the interface without opening Codex or reading any local profiles, double-click `Preview-Interface.cmd` or run one of these commands in Windows PowerShell from the extracted folder.
+<p dir="rtl"><strong>ستارهٔ بنفش</strong> کنار نام پروفایل، انتخاب فعلی Smart را نشان می‌دهد. اگر چند پنجره باز باشند، آخرین پنجرهٔ فعال در اولویت است. اگر فقط حساب‌های پس‌زمینه باقی مانده باشند، ناظر آخرین پنجرهٔ استفاده‌شده را در نظر می‌گیرد. وقتی ناظر خاموش است، آخرین اجرای ثبت‌شده ملاک است.</p>
+
+<p dir="rtl">اگر همهٔ حساب‌ها متوقف باشند، آخرین حسابی که دستی یا خودکار متوقف شده باز می‌شود. کلیک روی Smart خودش تأیید بازگشایی حساب انتخابی است. آیکون اصلی برنامه در ویندوز همچنان به پروفایل ویندوز متصل است. اطلاعات ورود و چت‌ها جابه‌جا نمی‌شوند.</p>
+
+![پنجرهٔ ساخت میان‌بر هوشمند و نمایش حساب نمونهٔ منتخب](docs/screenshots/smart-fa.png)
+
+<p dir="rtl"><strong>توقف خودکار</strong> در اولین نصب خاموش است. برای فعال‌کردن آن از پایین پنل اقدام کنید. اگر هنگام پاسخ‌دادن کدکس آخرین پنجره را ببندید، ناظر هشدار می‌دهد و تا پایان کار یا مشخص‌شدن وضعیت آن صبر می‌کند. سپس مهلت کامل ۶۰ ثانیه‌ای شروع می‌شود.</p>
+
+<p dir="rtl">بنر آغاز مهلت حدود ۱۰ ثانیه نمایش داده می‌شود. تا پایان مهلت می‌توانید از مرکز اعلان‌های ویندوز همان پروفایل را باز و توقف را لغو کنید. بستن اعلان باعث لغو توقف نمی‌شود. برای توقف دستی ابتدا کارتان را ذخیره کنید و نام پروفایل را بررسی کنید. توقف اجباری ممکن است کارهای ناتمام را قطع کند.</p>
+
+| مهلت یک دقیقه‌ای | ادامهٔ کار در پس‌زمینه |
+|---|---|
+| ![نمونهٔ اعلان مهلت بازگشایی](docs/screenshots/notification-countdown-fa.png) | ![نمونهٔ هشدار کار فعال](docs/screenshots/notification-busy-fa.png) |
+
+[نمای هشدار توقف دستی هنگام فعالیت](docs/screenshots/busy-warning-fa.png)
+
+## Profile data and upgrades
+
+Setup keeps existing registrations and the Auto-stop preference. Close the old dashboard before an upgrade. If a previous tray monitor is running, disable it first, then enable it again from the new dashboard. Replace old per-profile shortcuts through **Shortcuts**. Avoid running older Sync or Restore operations alongside this manager.
+
+| Location | Contents |
+|---|---|
+| `%LOCALAPPDATA%\Programs\CodexProfileManager` | Installed program and bundled runtime |
+| `%LOCALAPPDATA%\CodexProfileManager` | Registrations, isolated profiles, local monitor settings and optional individual shortcuts |
+| `%USERPROFILE%\.codex` | Existing Windows profile |
+
+To uninstall, disable the monitor, close the dashboard, unpin the links and remove only the **installed program** folder and its desktop and Start links. Keep both data locations if you want to retain your profiles. Removing a registration in the manager leaves its files on disk.
+
+## More tools and source setup
+
+<details>
+<summary>Dashboard controls, console commands and memory estimates</summary>
+
+The dashboard refreshes every 20 seconds while visible and idle. Filter by **All**, **Running** or **Background**. Use **…** for renaming, closing, removing a registration or trimming a working set. Hover over the RAM estimate for private memory. A missing desktop can still have independent workers. Refresh an unknown status before acting.
+
+Select **Console tools**, then use a profile number to launch or focus a profile. The console also accepts the following keys.
+
+| Keys | Actions |
+|---|---|
+| `M`, `S` | Manage registrations or regenerate per-profile shortcuts |
+| `H`, `F`, `Q` | Help, refresh or quit |
+| `B`, `W` | Trim a working set or open Memory Watch |
+| `C`, `X`, `K` | Request close, request restart or stop a background profile after confirmation |
+
+**Close** and **Restart** attempt a graceful close first. Check the target before confirming a forced exit. Memory estimates can count shared pages more than once. Trimming may briefly slow the program and memory usage can grow again.
+
+Memory Watch samples about once per minute. A stable group with sustained growth of at least 128 MiB and 20% in private bytes over at least 10 minutes triggers a warning. Auto Boost is off by default. It requires two low-CPU background samples, at least 85% physical RAM usage and a desktop working set of at least 512 MiB. It trims at most one candidate per sample with a five-minute cooldown per profile. Memory Watch cannot terminate or restart processes.
+
+</details>
+
+<details>
+<summary>Run from source, preview without accounts or build the installer</summary>
+
+Source users need Python 3.13 or newer on PATH. Set `CPM_PYTHON` to a trusted full path to `python.exe` if necessary. There are no pip dependencies. Use Windows PowerShell 5.1 in a fresh checkout as a normal user.
 
 ```powershell
-.\Desktop.ps1 -Preview
-.\Desktop.ps1 -Preview -Locale fa
-.\Codex-Profile-Manager.ps1 -Preview  # console preview
+.\Open-Codex-Profiles.cmd
+.\Open-Codex-Profiles.cmd /smart
+.\Open-Codex-Profiles.cmd /console
 ```
 
-The preview lets you explore the controls. It performs no profile operations.
+For fictional profiles with all profile actions disabled, run `Preview-Interface.cmd` or `.\Desktop.ps1 -Preview -Locale fa`. Run `Test-Public.cmd` for the Python, launcher and WPF tests.
 
-| Desktop state | Meaning |
-|---|---|
-| Running (Window open in console) | A visible matching desktop window has been detected. |
-| Background | Matching desktop processes remain, but no visible desktop window was detected. |
-| No desktop | No matching desktop root was detected; independent workers may remain. |
-| Unknown | Status could not be verified. Refresh before acting. |
+To build the offline installer on Windows x64, download the [official Python 3.13.17 Windows embeddable package (64-bit)](https://www.python.org/downloads/release/python-31317/). The builder verifies the archive digest, compiles the launchers with .NET Framework and checks the resulting ZIP.
 
-### Console shortcuts
+```powershell
+python.exe -I -B packaging\build.py --runtime python-3.13.17-embed-amd64.zip --output dist
+```
 
-The optional console menu accepts a number or a letter followed by Enter.
+</details>
 
-| Key | Action |
-|---|---|
-| Profile number | Open/activate desktop; if normal reopen fails, a confirmed restart may be offered |
-| `M` | Add, rename or remove registration only |
-| `S` | Regenerate local profile shortcuts in the launcher folder |
-| `H` | Open help and learn what the dashboard states mean |
-| `F` | Refresh status and approximate RAM/private bytes |
-| `B` | Confirm a one-time working-set trim for one profile |
-| `W` | Foreground Memory Watch; `A` toggles Auto Boost, `R` resamples, `Q` exits |
-| `C` | Close selected desktop; confirmation required |
-| `X` | Restart selected desktop; confirmation required |
-| `K` | Stop a verified background profile and its recognized helpers after typing STOP |
-| `Q` | Exit manager |
+## Privacy and limitations
 
-For **C** and **X**, the original console flow tries a graceful window close first. If a verified single desktop process remains windowless, `FORCE` confirmation may be requested. Known surviving descendants defer manual Restart. Use **K** for the separate group stop while the desktop root is still present.
+The manager uses local process metadata and read-only task, queue and goal status checks. It does not collect telemetry, read message bodies or copy credentials. The optional monitor records a profile identifier, desktop identity and observation time for Smart selection. Notifications may show your profile label. Unsent drafts and some external work may be undetectable.
 
-### Memory and leak warnings
+Isolated profiles use separate local folders with file-based credential storage. Other software running as the same Windows user can access those folders. Protect `auth.json` like a password and keep profile folders, logs and generated shortcuts private. Session expiry may require normal sign-in again. The launch mechanism depends on the official app's package layout and may change.
 
-Manual Boost uses the documented Windows working-set API. It does not repair leaks or free private allocations and may briefly slow the program. Reported working set is an approximate sum of verified Desktop processes and recognized same-package descendants; shared pages can be counted more than once. `*` indicates an incomplete estimate, `--` unavailable.
-
-Memory Watch samples normally every 60 seconds. It flags a stable process group after at least 10 minutes with sustained growth of at least 128 MiB and 20% in private bytes. Auto Boost starts off each session and works only while Watch is open and enabled. It requires at least 85% physical RAM usage, a desktop working set of at least 512 MiB and two low-CPU background samples. It trims at most one candidate per sample with a five-minute cooldown per profile. Memory Watch cannot terminate or restart processes. The separate Auto-stop option controls the tray monitor.
-
-## Privacy and safety
-
-The public edition excludes the private build's cross-account Sync, raw history browsing, Handoff/export, conflict merging, SQLite modifications, plugin or settings synchronization, destructive profile deletion and inspection of process environment memory. It provides no quota or authentication bypass.
-
-This manager does not collect telemetry, contact OpenAI, read process environment memory or open credential files. Activity checks use read-only SQLite queries against local turn, queue and goal metadata. They return only idle, busy or unknown and never request message bodies or chat titles. The manager stores monitor preferences, last stop/open decisions by profile ID and timer status under `%LOCALAPPDATA%\CodexProfileManager\v4`. It queries OS process metadata, same-user/session identity and memory statistics. Raw command lines are parsed transiently and never returned to the dashboard. Windows verifies MSIX package identity for desktop roots. Stop checks package family for each selected process and holds the verified handles across revalidation and exit. It requests termination rights for the selected group only when stopping it. No elevation is requested.
-
-A newly created isolated profile explicitly uses Codex's documented `file` credential-storage preference. Codex stores its own credentials locally; the manager does not copy, display or include them. Protect its `auth.json` like a password, and never publish an AppData folder, `.codex` folder, diagnostics, or generated shortcut. Profiles are separate data directories, **not an OS security boundary** from other programs running as your Windows user. No account is shared, no login is automated, no quota limit is removed, and managed authentication controls are not overridden. Existing isolated settings are checked, not changed; redirected storage or inherited credential overrides cause a refusal. Credentials and important local data remain your responsibility.
-
-Use the official app and sign in only to accounts you are authorized to use, in compliance with applicable [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/) and [European Terms of Use](https://openai.com/policies/eu-terms-of-use/). The manager is provided independently and has not been approved by OpenAI. Links: [Codex authentication](https://learn.chatgpt.com/docs/auth), [Windows working set](https://learn.microsoft.com/windows/win32/memory/working-set), [GetPackageFamilyName](https://learn.microsoft.com/windows/win32/api/appmodel/nf-appmodel-getpackagefamilyname), [GetProcessMemoryInfo](https://learn.microsoft.com/windows/win32/api/psapi/nf-psapi-getprocessmemoryinfo).
-
-## Testing / contributing
-
-Run `Test-Public.cmd` to execute Python, console and WPF tests. The automated suite stops only disposable Python processes launched by the test. It never signs in or stops Codex. The [test report](TEST-REPORT.md) describes separate live verification. See [contribution guidance](CONTRIBUTING.md), [security](SECURITY.md) and the [publication checklist](PUBLICATION-CHECKLIST.md).
-
-The repository is source-only; Python executables are not redistributed. The project licensing decision is left to the original rights holders. Public availability alone does not grant a software license. No third-party or OpenAI endorsement is implied.
+Use accounts you are authorized to access and follow the [OpenAI Terms of Use](https://openai.com/policies/terms-of-use/). The project is independent and has no OpenAI endorsement. See [security](SECURITY.md), [test coverage](TEST-REPORT.md), [third-party notices](THIRD_PARTY_NOTICES.md), [contributing](CONTRIBUTING.md) and the [publication checklist](PUBLICATION-CHECKLIST.md). The project rights holders have not specified a software license.

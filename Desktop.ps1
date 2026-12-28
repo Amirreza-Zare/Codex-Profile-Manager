@@ -73,6 +73,7 @@ function Get-Sample {
         [pscustomobject]@{Id='sample-3'; Name='Account3'; Mode='Isolated'}
     )
     $data = [pscustomobject]@{
+        smart = [pscustomobject]@{id='sample-3'; reason='window'}
         system = [pscustomobject]@{pressure=68; available=(5184*1MB); total=16GB}
         profiles = @(
             [pscustomobject]@{id='native'; state='absent'; count=0; measured=0; working=0; private=0; roots=0}
@@ -105,6 +106,12 @@ function New-ProfileRow($entry,$stat,$index) {
     $name = $row.FindName('ProfileName')
     $name.Text = $entry.Name
     $name.ToolTip = $entry.Name
+    if ($entry.Id -ceq $model.Data.smart.id) {
+        $badge = $row.FindName('SmartBadge')
+        $badge.Visibility = 'Visible'
+        $badge.ToolTip = $words.SmartHint
+        [Windows.Automation.AutomationProperties]::SetName($badge,$words.SmartHint)
+    }
     $row.FindName('Kind').Text = $words[$entry.Mode]
     $detail = $row.FindName('Kind')
     if ($state -eq 'absent' -and $stat.stopped) {
@@ -251,6 +258,19 @@ function Show-Dialog($action, $target=$null) {
         $ui.Confirm.BorderBrush = '#EC6980'
     }
     switch ($action) {
+        'Shortcuts' {
+            $current = @($model.Entries | Where-Object { $_.Id -ceq $model.Data.smart.id })
+            $label = if ($current.Count -eq 1) { $current[0].Name } else { $words.Unknown }
+            $ui.DialogTitle.Text = 'ChatGPT Smart'
+            $ui.DialogBody.Text = $words.ShortcutsBody -f $label
+            $ui.Confirm.Content = $words.SmartLinks
+            $script:pendingDialog.Action = 'SmartLinks'
+            $button = [Windows.Controls.Button]::new()
+            $button.Content = $words.Individual
+            $button.Margin = '0,10,0,0'
+            $button.Add_Click({ Hide-Dialog; Start-Action 'Shortcuts' })
+            [void]$ui.Options.Children.Add($button)
+        }
         'Help' {
             $ui.Cancel.Content = $words.Done
             $ui.Confirm.Visibility = 'Collapsed'
@@ -425,7 +445,7 @@ function Initialize-Desktop {
     $ui.LabelField.Add_TextChanged({ $ui.Confirm.IsEnabled = [bool]$ui.LabelField.Text.Trim() })
     $ui.Dismiss.Add_Click({ Show-Notice '' })
     $ui.Refresh.Add_Click({ Start-Action 'Refresh' })
-    $ui.Shortcuts.Add_Click({ Start-Action 'Shortcuts' })
+    $ui.Shortcuts.Add_Click({ Show-Dialog 'Shortcuts' })
     $ui.Tools.Add_Click({
         if ($Preview) { Show-Notice $words.Demo; return }
         Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -WorkingDirectory $PSScriptRoot -ArgumentList (

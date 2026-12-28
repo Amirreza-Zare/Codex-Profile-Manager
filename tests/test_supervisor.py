@@ -137,14 +137,15 @@ class PolicyTests(unittest.TestCase):
             end.assert_called_once()
             self.assertTrue(policy.stopped(self.root, self.key))
             self.assertFalse(policy.stopped(self.root, 'native'))
-            self.assertEqual(events, [('Example', s, self.key) for s in ('busy', 'waiting', 'stopped')])
+            self.assertEqual(events, [('Example', s, self.key) for s in ('busy', 'waiting')])
+            self.assertNotIn(self.key, monitor.background)
             # Simulate the stopped registration returning in the background.
             rows[1]['root_identity'] = 'replacement'
             self.assertIn(self.key, scan(145))
             self.assertIn(self.key, scan(153))
             self.assertFalse(scan(155))
             self.assertEqual(end.call_count, 2)
-            self.assertEqual(events[-2:], [('Example', 'return', self.key), ('Example', 'stopped', self.key)])
+            self.assertEqual(events[2:], [('Example', 'return', self.key)])
             rows[1]['state'] = 'running'
             for tick in (156, 216, 275):
                 self.assertFalse(scan(tick))

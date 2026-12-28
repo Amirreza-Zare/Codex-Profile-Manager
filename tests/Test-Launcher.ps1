@@ -1,7 +1,7 @@
 ﻿# Mock scenarios only; no real Codex profile or process is modified.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-foreach ($name in @('Codex-Profile-Manager.ps1','Manager-Core.ps1','Profile-Launch.ps1','Public-Menu.ps1','Memory-Menu.ps1','Console-UI.ps1','Desktop.ps1','Desktop-Operations.ps1','Desktop-Strings.ps1')) {
+foreach ($name in @('Codex-Profile-Manager.ps1','Manager-Core.ps1','Profile-Launch.ps1','Public-Menu.ps1','Memory-Menu.ps1','Console-UI.ps1','Desktop.ps1','Desktop-Operations.ps1','Desktop-Strings.ps1','Smart-Shortcuts.ps1')) {
     $tokens=$null; $errors=$null
     $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $root $name),[ref]$tokens,[ref]$errors)
     if (@($errors).Count) { throw "PowerShell parse error in ${name}: $($errors[0].Message)" }
@@ -133,6 +133,38 @@ try { Launch-Profile $second -noticeRoot $script:ticket } catch { $refused=$_.Ex
 Assert-Equal $refused $true 'no forced restart from a notice'
 Check-Events ("guard:{0}|start:{0}" -f $second.Id) 'unresponsive notice reopen cannot restart or stop anything'
 
+$script:profiles = @($native,$second)
+$script:smartChoice = $second.Id
+function Invoke-ManagerEngine {
+    param([string[]]$CommandArgs)
+    if ($CommandArgs[0] -eq 'memory-report') { return @{smart=@{id=$script:smartChoice}} }
+    if ($CommandArgs[2] -ne $second.Id) { throw 'Wrong Smart profile' }
+    switch ($CommandArgs[0]) {
+        'launchable' {
+            if ($CommandArgs -notcontains '--smart') { throw 'Smart guard required' }
+            $script:events.Add('guard')
+        }
+        'smart-opened' { $script:events.Add('opened') }
+        default { throw 'Unexpected operation' }
+    }
+}
+Reset-Mocks @((State 'absent'),(State 'focused' @($secondRow)))
+Open-SmartProfile
+Check-Events "guard|start:$id|opened|window:$id" 'Smart opens last stopped isolated account and verifies it'
+Reset-Mocks @((State 'focused' @($secondRow)))
+Open-SmartProfile
+Check-Events "guard|opened|window:$id" 'Smart focuses existing profile without restart'
+Reset-Mocks @((State 'background' @($secondRow)),(State 'background' @($secondRow)))
+$failed=$false
+try { Open-SmartProfile } catch { $failed=$_.Exception.Message -like '*No window was confirmed*' }
+Assert-Equal $failed $true 'no Smart window'
+Check-Events "guard|start:$id" 'Smart failure never restarts, resets Stop or falls back to native'
+Reset-Mocks @()
+$script:smartChoice='missing'
+$failed=$false
+try { Open-SmartProfile } catch { $failed=$_.Exception.Message -like '*selection changed*' }
+Assert-Equal $failed $true 'unregistered target must fail'
+Check-Events '' 'Smart cannot open a removed profile'
 . (Join-Path $root 'Console-UI.ps1')
 . (Join-Path $root 'Memory-Menu.ps1')
 Assert-Equal (Get-DisplayedProfileState ([pscustomobject]@{state='running'})) 'Window open' 'visible desktop'

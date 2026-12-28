@@ -165,7 +165,31 @@ function Confirm-ProfileOpen($entry, $language) {
     return ($shell.Popup($message,0,'Codex Profile Manager - Resume profile',(4+32+256+4096)) -eq 6)
 }
 
-function Launch-Profile($entry, $language='en', [string]$noticeRoot='') {
+function Open-SmartWindow($entry) {
+    # This click authorizes exactly the current target. Never offer a forced
+    # restart or silently open the Windows profile as an alternative.
+    $null = Invoke-ManagerEngine -CommandArgs @('launchable','--profile',$entry.Id,'--smart')
+    $state = Get-ProfileWindowState $entry
+    if ($state.State -in 'background','absent') {
+        Start-ProfileInstance $entry
+        $state = Wait-ProfileWindow $entry
+    }
+    if ($state.State -notin 'focused','window') {
+        throw 'No window was confirmed. Nothing was stopped. Check Codex Profile Manager.'
+    }
+    $null = Invoke-ManagerEngine -CommandArgs @('smart-opened','--profile',$entry.Id)
+    Write-ProfileWindowResult $entry $state
+}
+
+function Open-SmartProfile {
+    $report = Invoke-ManagerEngine -CommandArgs @('memory-report')
+    if (-not $report.smart.id) { throw 'No unambiguous profile. Open Codex Profile Manager to choose one.' }
+    $target = @($script:profiles | Where-Object { $_.Id -ceq $report.smart.id })
+    if ($target.Count -ne 1) { throw 'Profile selection changed. Please retry.' }
+    Launch-Profile $target[0] -smart
+}
+
+function Launch-Profile($entry, $language='en', [string]$noticeRoot='', [switch]$smart) {
     # Opening always uses fresh process metadata.
     if ($entry.Id -notmatch '^(native|[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12})$') {
         throw 'Invalid profile ID.'
@@ -176,6 +200,11 @@ function Launch-Profile($entry, $language='en', [string]$noticeRoot='') {
         try { $locked = $mutex.WaitOne(0) }
         catch [System.Threading.AbandonedMutexException] { $locked = $true }
         if (-not $locked) { Write-Host 'This profile is already being opened. Please wait.' -ForegroundColor Yellow; return }
+        if ($smart) {
+            if ($noticeRoot) { throw 'Conflicting launch request.' }
+            Open-SmartWindow $entry
+            return
+        }
         $status = Invoke-ManagerEngine -CommandArgs @('profile-status','--profile',$entry.Id)
         if ($noticeRoot) {
             # A notice can reopen only the same verified background instance.
