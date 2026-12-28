@@ -1,6 +1,12 @@
 # Codex Profile Manager test report
 
-## Smart shortcuts and one-file Windows setup
+## Auto-stop and the 15-second banner
+
+The Windows run passed 90 Python tests, 25 PowerShell launcher checks and 31 WPF checks. One symlink test required privileges unavailable on the test machine. The tests cover helper changes near the deadline, new work during a stability check, monitor recovery, longer accessibility settings and dismissal.
+
+In a live test, the idle profile stopped about 64 seconds after the recorded start of the one-minute grace period, including final checks. The other profile kept the same responsive desktop process. A separate native notification test recorded the Windows timer at 15 seconds and verified the entry in Notification Center at 16.5 seconds. This measures the timer and the presence of the entry. Windows controls actual banner visibility.
+
+## Earlier checks of Smart shortcuts and one-file Windows setup
 
 The Windows x64 run passed 85 Python tests, 25 PowerShell launcher checks and 28 WPF checks. One additional symlink test was skipped because the Windows account lacked symlink privileges. The Python suite also passed with the embedded interpreter.
 
@@ -8,7 +14,7 @@ On this machine, the per-user installer placed the two shortcuts on the desktop 
 
 A separate test ran copies of the installed executables against three temporary registrations. It used the real selector and launch guard with simulated window discovery and activation. Stopping Account2 last automatically, then Account3 last manually in a separate run, selected the expected profile each time. The other registrations kept their Stop flags. These checks did not close or relaunch a live account.
 
-## Windows Notification Center
+## Earlier Windows Notification Center checks
 
 The Windows run passed 78 Python tests, 21 launcher checks and 23 dashboard checks. One symlink test required unavailable privileges. A single failed Windows process query is retried once. Repeated failure blocks the stop.
 

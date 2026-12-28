@@ -45,11 +45,30 @@ class TimerTests(unittest.TestCase):
         self.assertEqual(supervisor.Timers().observe(sample(),{},'idle',0),(None,''))
         self.assertEqual(self.t.observe(sample(root_identity='replacement'),{},'idle',1),(None,''))
 
-    def test_changed_members_suspend_and_cpu_activity_reset(self):
+    def test_helper_changes_preserve_deadline_but_gaps_and_cpu_still_block(self):
         self.t.observe(sample(),{},'idle',1)
-        self.assertEqual(self.t.observe(sample(identity='different'),{},'idle',14)[0],60)
+        self.assertEqual(self.t.observe(sample(identity='different'),{},'idle',14),(47,''))
         self.assertEqual(self.t.observe(sample(identity='different'),{},'idle',99)[0],60)
         self.assertEqual(self.t.observe(sample(identity='different',cpu=6),{},'idle',104),(None,'busy'))
+
+    def test_changing_helpers_do_not_restart_the_minute_or_bypass_recheck(self):
+        self.assertEqual(self.t.observe(sample(),{},'idle',1),(60,'waiting'))
+        for tick in range(8,60,7):
+            self.assertEqual(self.t.observe(sample(identity=str(tick)),{},'idle',tick),(61-tick,''))
+        # Two changes right at expiry used to add two new one-minute waits.
+        self.assertEqual(self.t.observe(sample(identity='a'),{},'idle',61),(2,''))
+        self.assertEqual(self.t.observe(sample(identity='b'),{},'idle',63),(2,''))
+        self.assertEqual(self.t.observe(sample(identity='b'),{},'idle',64),(1,''))
+        self.assertEqual(self.t.observe(sample(identity='b'),{},'idle',65),(0,''))
+
+    def test_busy_or_reopened_during_recheck_cancels_the_stop(self):
+        for tick in range(1,61,6):
+            self.t.observe(sample(),{},'idle',tick)
+        self.assertEqual(self.t.observe(sample(identity='a'),{},'idle',61),(2,''))
+        self.assertEqual(self.t.observe(sample(identity='a'),{},'busy',63),(None,'busy'))
+        self.assertEqual(self.t.observe(sample(identity='a'),{},'idle',64),(60,'waiting'))
+        self.assertEqual(self.t.observe(sample('running'),{},'idle',65),(None,''))
+        self.assertEqual(self.t.observe(sample(),{},'idle',66),(60,'waiting'))
 
     def test_partial_or_ambiguous_never_stops(self):
         for item in (sample(partial=True),sample(roots=2),sample('unknown'),sample('absent',roots=0)):

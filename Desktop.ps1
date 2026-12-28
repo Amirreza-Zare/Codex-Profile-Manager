@@ -183,7 +183,7 @@ function New-ProfileRow($entry,$stat,$index) {
 function Show-Dashboard {
     $data = $model.Data
     $auto = [bool]$data.automatic.enabled
-    $ui.AutoLabel.Text = if ($auto) { $words.AutoOn } else { $words.AutoOff }
+    $ui.AutoLabel.Text = if (-not $auto) { $words.AutoOff } elseif ($data.automatic.running) { $words.AutoOn } else { $words.AutoPending }
     $ui.AutoDot.Fill = if (-not $auto) { '#A6A7B9' } elseif ($data.automatic.running) { '#61DFB1' } else { '#FBC16B' }
     $ui.Auto.ToolTip = if ($auto -and -not $data.automatic.running) { $words.Starting } elseif ($auto) { $words.DisableAutoBody } else { $words.EnableAutoBody }
     $ui.Total.Text = [string]$model.Entries.Count

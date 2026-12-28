@@ -1,7 +1,8 @@
 ﻿# Keep UTF-8 BOM for Windows PowerShell 5.1.
 $script:English = @{
     AutoOn='Auto-stop  60s'; AutoOff='Auto-stop off'; EnableAuto='Enable auto-stop?'; DisableAuto='Turn off auto-stop?'
-    Enable='Enable'; Disable='Turn off'; Starting='Monitor starting or unavailable. Refresh to check.'
+    AutoPending='Waiting for monitor'
+    Enable='Enable'; Disable='Turn off'; Starting='Waiting for the monitor. The dashboard will retry automatically.'
     EnableAutoBody='A tray monitor will stay active after the dashboard closes. When the last window closes, it waits 60 idle seconds, then forcibly stops the profile. It checks local task and queue status. Active or unverified tasks delay the stop. Save unfinished work first.'
     DisableAutoBody='This cancels all timers and exits the tray monitor. Stopped profiles still ask for confirmation before opening.'
     AutoEnabled='Auto-stop enabled. Close the last window to start the timer.'; AutoDisabled='Auto-stop is off.'
@@ -49,7 +50,8 @@ Stop is available only for one verified background desktop. Save unfinished work
 }
 $script:Persian = @{
     AutoOn='توقف خودکار ۶۰ ثانیه'; AutoOff='توقف خودکار خاموش'; EnableAuto='توقف خودکار فعال شود؟'; DisableAuto='توقف خودکار خاموش شود؟'
-    Enable='فعال‌سازی'; Disable='خاموش کردن'; Starting='ناظر در حال شروع یا در دسترس نیست. وضعیت را به‌روز کنید.'
+    AutoPending='در انتظار ناظر'
+    Enable='فعال‌سازی'; Disable='خاموش کردن'; Starting='در انتظار اجرای ناظر. پنل به‌طور خودکار دوباره تلاش می‌کند.'
     EnableAutoBody='ناظر کنار ساعت ویندوز پس از بستن پنل هم فعال می‌ماند. با بستن آخرین پنجره و گذشت یک دقیقه بی‌کاری، پردازش‌های پروفایل به‌اجبار بسته می‌شوند. ناظر وضعیت کارها و صف محلی را بررسی می‌کند. اگر کاری فعال باشد یا وضعیت مشخص نباشد، توقف به تعویق می‌افتد. ابتدا کارتان را ذخیره کنید.'
     DisableAutoBody='تمام زمان‌سنج‌ها لغو می‌شوند و ناظر بسته می‌شود. باز کردن پروفایل متوقف‌شده همچنان به تأیید شما نیاز دارد.'
     AutoEnabled='توقف خودکار فعال شد. مهلت یک دقیقه با بستن آخرین پنجره شروع می‌شود.'; AutoDisabled='توقف خودکار خاموش شد.'

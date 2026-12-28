@@ -9,6 +9,7 @@ function Invoke-DesktopOperation($action, $key, $identity, $label, $activity, $l
     if (-not $script:ready) {
         Initialize-Manager
         $script:ready = $true
+        $script:monitorRetryAt = [DateTime]::UtcNow.AddSeconds(15)
     }
     Refresh-Registrations
     if ($key) {
@@ -28,6 +29,7 @@ function Invoke-DesktopOperation($action, $key, $identity, $label, $activity, $l
             { $_ -in 'EnableAuto','DisableAuto' } {
                 $mode = if ($action -eq 'EnableAuto') { 'on' } else { 'off' }
                 $null = Invoke-ManagerEngine -CommandArgs @('auto-stop','--mode',$mode,'--language',$language)
+                $script:monitorRetryAt = [DateTime]::UtcNow.AddSeconds(15)
                 $message = if ($mode -eq 'on') { 'AutoEnabled' } else { 'AutoDisabled' }
             }
             'Close' {
@@ -75,7 +77,18 @@ function Invoke-DesktopOperation($action, $key, $identity, $label, $activity, $l
     } catch { $problem = $_.Exception.Message }
     Refresh-Registrations
     $data = $null
-    try { $data = Invoke-ManagerEngine -CommandArgs @('memory-report') }
+    try {
+        $data = Invoke-ManagerEngine -CommandArgs @('memory-report')
+        if ($data.automatic.enabled -and -not $data.automatic.running) {
+            if ($message -eq 'AutoEnabled') { $message = 'Starting' }
+            if ($action -eq 'Refresh' -and [DateTime]::UtcNow -ge $script:monitorRetryAt) {
+                # init rechecks the saved preference and the single-instance
+                # watcher without rewriting the setting or cancelling a timer.
+                $script:monitorRetryAt = [DateTime]::UtcNow.AddSeconds(45)
+                $null = Invoke-ManagerEngine -CommandArgs @('init')
+            }
+        }
+    }
     catch { if (-not $problem) { $problem = $_.Exception.Message } }
     [pscustomobject]@{
         Entries = $script:profiles; Data = $data; Message = $message

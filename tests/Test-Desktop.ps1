@@ -95,10 +95,13 @@ try {
             . (Join-Path $dir 'Desktop-Operations.ps1')
             $script:loaded = $true
             $script:ready = $true
+            $script:monitorRetryAt = [DateTime]::MinValue
+            $script:monitorRetries = 0
             function Invoke-ManagerEngine {
                 param([string[]]$CommandArgs)
                 switch ($CommandArgs[0]) {
                     'profiles' { $sample.Entries }
+                    'init' { $script:monitorRetries++; $sample.Entries }
                     'memory-report' { $sample.Data }
                     'manageable' { return }
                     'auto-stop' {
@@ -131,10 +134,22 @@ try {
     Click-Control $ui.Confirm
     Wait-Operation
     Check ($ui.AutoLabel.Text -eq $words.AutoOn) 'Opt-in reaches worker and updates status'
+    $script:model.Data.automatic.running = $false
+    $worker.SessionStateProxy.SetVariable('monitorRetryAt',[DateTime]::MinValue)
+    Start-Action 'Refresh'
+    Wait-Operation
+    Check ($ui.AutoLabel.Text -eq $words.AutoPending) 'Missing heartbeat does not report active protection'
+    Start-Action 'Refresh'
+    Wait-Operation
+    Check ($worker.SessionStateProxy.GetVariable('monitorRetries') -eq 1) 'Retry a missing monitor once and throttle subsequent refreshes'
     Click-Control $ui.Auto
     Click-Control $ui.Confirm
     Wait-Operation
     Check ($ui.AutoLabel.Text -eq $words.AutoOff) 'Disable monitor from dashboard'
+    $worker.SessionStateProxy.SetVariable('monitorRetryAt',[DateTime]::MinValue)
+    Start-Action 'Refresh'
+    Wait-Operation
+    Check ($worker.SessionStateProxy.GetVariable('monitorRetries') -eq 1) 'Never retry when monitoring is disabled'
 } finally {
     $poll.Stop()
     $refreshTimer.Stop()

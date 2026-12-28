@@ -1,10 +1,16 @@
 # Changelog
 
+## Auto-stop and Windows notifications
+
+- Keep the original one-minute deadline when helpers change on the same idle desktop. Verify a new group again before stopping it.
+- Show **Waiting for monitor** while the dashboard retries a missing monitor. A disabled monitor stays off.
+- Aim for a 15-second Windows banner. Let Windows handle timing when its accessibility setting is 15 seconds or longer.
+
 ## ChatGPT Smart and Windows setup
 
 - Add ChatGPT Smart for the desktop and Start. Focus the most recent window or open the last profile stopped after all desktops exit. A marker and a bilingual shortcut dialog preview the current choice.
 - Add a per-user Windows x64 installer with an embedded Python runtime and two launchers. The setup ZIP contains one executable.
-- Use Windows notifications under the manager’s own name and icon. Withdraw the banner after about ten seconds. Keep the one-minute notice available in Notification Center while the timer is valid. A successful automatic stop finishes quietly.
+- Use Windows notifications under the manager’s own name and icon. Keep the one-minute notice available in Notification Center while the timer is valid. A successful automatic stop finishes quietly.
 - Keep separate warnings for active work, unknown activity and errors. The full minute starts after the profile becomes idle.
 - Retry a failed Windows process query once before reporting a monitoring error. A second failure blocks the stop.
 

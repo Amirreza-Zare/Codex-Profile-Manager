@@ -11,11 +11,28 @@ from xml.etree import ElementTree as ET
 
 DELIVER = 0x8002
 TICK = 0x113
-DISPLAY_SECONDS = 10
+MEDIUM_SECONDS = 15
+SPI_GETMESSAGEDURATION = 0x2016
 HISTORY_SECONDS = 60
 PROFILE = re.compile(r'native|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}')
 ROOT = re.compile(r'[0-9a-f]{64}')
 REOPEN = ('waiting', 'busy', 'unknown')
+
+
+def _banner_cutoff(user, now):
+    """Let Windows time the banner itself when its reading time is sufficient."""
+    seconds = w.ULONG()
+    try:
+        get = user.SystemParametersInfoW
+        get.argtypes = (w.UINT, w.UINT, w.LPVOID, w.UINT)
+        get.restype = w.BOOL
+        if get(SPI_GETMESSAGEDURATION, 0, c.byref(seconds), 0) and seconds.value >= MEDIUM_SECONDS:
+            return None
+    except (AttributeError, OSError):
+        pass
+    # WinRT has no medium duration. Use its long banner with a local cutoff
+    # for short system defaults. Never change the user's global preference.
+    return now + MEDIUM_SECONDS
 
 
 @dataclass(frozen=True)
@@ -51,7 +68,9 @@ class Entry:
         # labels are plain text. No paths, profile IDs or commands in the XML.
         n = self.notice
         lang = 'fa-IR' if n.fa else 'en-US'
-        toast = ET.Element('toast', duration='long', launch=self.token)
+        toast = ET.Element('toast', launch=self.token)
+        if not silent and self.hide_at is not None:
+            toast.set('duration', 'long')
         binding = ET.SubElement(ET.SubElement(toast, 'visual'), 'binding', template='ToastGeneric')
         ET.SubElement(binding, 'text', lang=lang).text = n.label or 'Codex Profile Manager'
         ET.SubElement(binding, 'text', lang=lang).text = n.text
@@ -110,11 +129,11 @@ class Board:
             return
         if self.backend is None:
             self._connect()
-        entry = Entry(notice, secrets.token_hex(16), None)
-        seconds = notice.until - time.monotonic()
+        now = time.monotonic()
+        entry = Entry(notice, secrets.token_hex(16), _banner_cutoff(self.u, now))
+        seconds = notice.until - now
         if seconds > 0:
             self.backend.show(entry.tag, entry.xml(False), seconds)
-            entry.hide_at = time.monotonic() + DISPLAY_SECONDS
             self.entries[notice.key] = entry
 
     def _sync(self, background):

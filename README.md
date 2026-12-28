@@ -8,6 +8,10 @@ Switch between local Codex Desktop profiles on Windows, see which ones still use
 
 *All screenshots use fictional profiles. This independent Windows utility works with the official Codex desktop app.*
 
+### What changed
+
+**[Auto-stop and Windows notifications](#auto-stop-and-windows-notifications)** now keep the original 60-second deadline when an idle profile's helper processes change. The Windows banner stays visible for about 15 seconds. The dashboard also shows when it is waiting for the monitor and retries automatically.
+
 ## Install on Windows
 
 Use Windows 10 or 11 x64 with Windows PowerShell 5.1 and the Microsoft Store/MSIX `OpenAI.Codex` desktop app installed. Setup includes Python and runs under your Windows account.
@@ -51,14 +55,20 @@ Use **Shortcuts → Create Smart shortcut** to restore the desktop and Start lin
 
 - Close the last window of a profile. Minimizing the window or closing one conversation in an open window keeps the profile running.
 - If a task is active, queued or cannot be verified, the monitor warns you and waits. Once the profile is idle, a full **60 seconds** must pass before it can stop.
-- Windows receives one static notice at the start of the minute. The manager withdraws the banner after about **10 seconds**. The notice remains in Notification Center while the timer is valid. Windows settings can affect banner visibility.
+- Windows receives one static notice at the start of the minute. The banner targets **about 15 seconds**. If your Windows accessibility setting already allows 15 seconds or longer, Windows handles the timing. The manager leaves system settings unchanged. The notice stays in Notification Center until dismissed, reopened or expired.
 - Click the notice or **Reopen** to restore that specific profile and cancel the timer. Dismissing the notice leaves the timer running. There is no final reminder or success alert.
 
 | Sample idle notice | Sample active-task warning |
 |---|---|
 | ![Account2 gets one minute to reopen](docs/screenshots/notification-countdown-en.png) | ![Account3 waits until its task finishes](docs/screenshots/notification-busy-en.png) |
 
-Windows controls the appearance of the notifications. The dashboard shows the remaining time. Activity checks, a locked screen, heavy CPU use or process changes may extend the wait. A previously stopped profile that silently returns in the background receives an idle recheck after at least 10 seconds. Visible windows stay open.
+### If a profile stays in the background
+
+The dashboard shows the remaining time. If a helper process exits or restarts while the same profile stays idle, the minute continues. If that happens right at the deadline, the monitor waits at least two seconds to verify that the process list has settled. A locked screen, heavy CPU use or an incomplete activity check can extend the wait. Visible windows stay open.
+
+- A green **Auto-stop 60s** indicator confirms that the monitor is running. If you see **Waiting for monitor**, leave the dashboard open while it retries.
+- If the profile was already in the background when monitoring started, select **Reopen** and close its last window. The monitor needs to see the window open first.
+- A previously stopped profile that silently returns in the background receives an idle recheck after at least 10 seconds.
 
 You can disable monitoring from the tray or dashboard. After signing in to Windows again, open the manager or use one of its shortcuts to start the enabled monitor. The installer creates no startup task or service.
 
@@ -92,9 +102,15 @@ The manager rechecks ownership, process identities and window visibility before 
 
 ![پنجرهٔ ساخت میان‌بر هوشمند و نمایش حساب نمونهٔ منتخب](docs/screenshots/smart-fa.png)
 
-<p dir="rtl"><strong>توقف خودکار</strong> در اولین نصب خاموش است. برای فعال‌کردن آن از پایین پنل اقدام کنید. اگر هنگام پاسخ‌دادن کدکس آخرین پنجره را ببندید، ناظر هشدار می‌دهد و تا پایان کار یا مشخص‌شدن وضعیت آن صبر می‌کند. سپس مهلت کامل ۶۰ ثانیه‌ای شروع می‌شود.</p>
+### توقف خودکار و اعلان ویندوز
 
-<p dir="rtl">بنر آغاز مهلت حدود ۱۰ ثانیه نمایش داده می‌شود. تا پایان مهلت می‌توانید از مرکز اعلان‌های ویندوز همان پروفایل را باز و توقف را لغو کنید. بستن اعلان باعث لغو توقف نمی‌شود. برای توقف دستی ابتدا کارتان را ذخیره کنید و نام پروفایل را بررسی کنید. توقف اجباری ممکن است کارهای ناتمام را قطع کند.</p>
+<p dir="rtl"><strong>توقف خودکار</strong> در اولین نصب خاموش است. آن را از پایین پنل فعال کنید. نشان سبز یعنی ناظر فعال است. اگر «در انتظار ناظر» را دیدید، پنل را باز بگذارید تا دوباره تلاش کند. اگر پروفایل از قبل در پس‌زمینه بوده، یک‌بار آن را باز کنید و آخرین پنجره‌اش را ببندید.</p>
+
+<p dir="rtl">اگر هنگام پاسخ‌دادن کدکس آخرین پنجره را ببندید، ناظر هشدار می‌دهد و تا پایان کار و تأیید بی‌کاری صبر می‌کند. سپس مهلت کامل <strong>۶۰ ثانیه‌ای</strong> شروع می‌شود. در این به‌روزرسانی، تغییر پردازش‌های کمکی همان پروفایل دیگر مهلت را از ابتدا شروع نمی‌کند. اگر این تغییر نزدیک پایان مهلت رخ دهد، ناظر پیش از توقف دست‌کم دو ثانیه برای بررسی پایداری پردازش‌ها صبر می‌کند.</p>
+
+<p dir="rtl">بنر آغاز مهلت حدود <strong>۱۵ ثانیه</strong> نمایش داده می‌شود. اگر در تنظیمات دسترس‌پذیری ویندوز ۱۵ ثانیه یا بیشتر را انتخاب کرده باشید، خود ویندوز زمان نمایش را مدیریت می‌کند. با محو شدن بنر، اعلان تا پایان مهلت در مرکز اعلان‌های ویندوز می‌ماند. کلیک روی اعلان همان پروفایل را باز و توقف را لغو می‌کند. اگر اعلان را ببندید، مهلت ادامه پیدا می‌کند.</p>
+
+<p dir="rtl"><strong>برای به‌روزرسانی</strong> اگر ناظر قبلی فعال است، توقف خودکار را خاموش کنید، پنل قبلی را ببندید و نصب‌کنندهٔ جدید را اجرا کنید. سپس توقف خودکار را از پنل جدید فعال کنید. پیش از توقف دستی، کارتان را ذخیره و نام پروفایل را بررسی کنید. توقف اجباری ممکن است کارهای ناتمام را قطع کند.</p>
 
 | مهلت یک دقیقه‌ای | ادامهٔ کار در پس‌زمینه |
 |---|---|

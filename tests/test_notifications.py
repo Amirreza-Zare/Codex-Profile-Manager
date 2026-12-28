@@ -1,4 +1,6 @@
 """Synthetic WinRT transport. No live desktop or subprocesses."""
+import ctypes
+from ctypes import wintypes
 from dataclasses import replace
 import unittest
 from unittest.mock import Mock, patch
@@ -21,6 +23,12 @@ class NoticeTests(unittest.TestCase):
         self.win = Mock()
         self.win.contains.return_value = True
         self.board = Board(Mock(), 1, self.tray._activate, self.win)
+        self.duration = 5
+        def read_duration(action, ui_param, output, flags):
+            self.assertEqual((action, ui_param, flags), (0x2016, 0, 0))
+            ctypes.cast(output, ctypes.POINTER(wintypes.ULONG))[0] = self.duration
+            return True
+        self.board.u.SystemParametersInfoW.side_effect = read_duration
         self.tray.board = self.board
 
     def send(self, *messages):
@@ -82,22 +90,22 @@ class NoticeTests(unittest.TestCase):
         self.tray._activate(self.a)
         self.tray._start.assert_not_called()
 
-    def test_ten_second_banner_then_silent_center_until_deadline(self):
+    def test_medium_banner_then_silent_center_until_deadline(self):
         self.send(self.a)
         tag, xml, seconds = self.win.show.call_args.args
         self.assertEqual(seconds, 60)
         self.assertEqual(ET.fromstring(xml).get('duration'), 'long')
-        self.board.u.SetTimer.assert_called_with(1, 1, 10000, None)
-        for t in (101, 105, 109.9):
+        self.board.u.SetTimer.assert_called_with(1, 1, 15000, None)
+        for t in (101, 105, 110, 114.9):
             self.clock.return_value = t
             self.send({self.a.key: (self.a.root, 160)})
         self.win.show.assert_called_once()
-        self.clock.return_value = 110
+        self.clock.return_value = 115
         self.board.tick()
         self.win.remove.assert_called_once_with(tag)
         replacement = self.win.show.call_args
         self.assertEqual(replacement.args[0], tag)
-        self.assertEqual(replacement.args[2], 50)
+        self.assertEqual(replacement.args[2], 45)
         self.assertTrue(replacement.kwargs['silent'])
         self.assertEqual(ET.fromstring(replacement.args[1]).find('audio').get('silent'), 'true')
         for t in (120, 155, 159, 160):
@@ -107,9 +115,40 @@ class NoticeTests(unittest.TestCase):
         self.assertFalse(self.board.entries)
         self.tray._start.assert_not_called()
 
+    def test_longer_windows_preferences_leave_banner_timing_to_windows(self):
+        for duration in (15, 30, 300):
+            with self.subTest(duration=duration):
+                self.clock.return_value = 100
+                self.duration = duration
+                self.win.reset_mock()
+                self.send(self.a)
+                self.assertIsNone(ET.fromstring(self.win.show.call_args.args[1]).get('duration'))
+                self.board.u.SetTimer.assert_called_with(1, 1, 60000, None)
+                self.clock.return_value = 116
+                self.board.tick()
+                self.win.remove.assert_not_called()
+                self.win.show.assert_called_once()
+                self.clock.return_value = 160
+                self.board.tick()
+                self.assertFalse(self.board.entries)
+                self.win.remove.assert_called_once()
+
+    def test_new_notice_picks_up_accessibility_change_without_restarting(self):
+        self.send(self.a)
+        self.duration = 30
+        self.send(self.b)
+        self.assertEqual(self.board.entries[self.a.key].hide_at, 115)
+        self.assertIsNone(self.board.entries[self.b.key].hide_at)
+
+    def test_unavailable_duration_uses_medium_fallback(self):
+        self.board.u.SystemParametersInfoW.side_effect = OSError('unavailable')
+        self.send(self.a)
+        self.board.u.SetTimer.assert_called_with(1, 1, 15000, None)
+        self.assertEqual(self.win.show.call_args.args[2], 60)
+
     def test_click_from_center_at_59_seconds(self):
         self.send(self.a)
-        self.clock.return_value = 110
+        self.clock.return_value = 115
         self.board.tick()
         token = self.board.entries[self.a.key].token
         self.clock.return_value = 159
@@ -120,7 +159,7 @@ class NoticeTests(unittest.TestCase):
     def test_dismissed_notice_does_not_return(self):
         self.send(self.a)
         self.win.contains.return_value = False
-        self.clock.return_value = 110
+        self.clock.return_value = 115
         self.board.tick()
         self.win.show.assert_called_once()
         self.assertFalse(self.board.entries)

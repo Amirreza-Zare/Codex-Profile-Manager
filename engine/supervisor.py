@@ -15,6 +15,7 @@ from .common import SafeError, atomic_write, json_bytes, profiles_from_registry,
 GRACE = 60
 REAPPEARED = 10
 SCAN = 7
+SETTLE = 2
 
 
 @dataclass
@@ -64,7 +65,7 @@ class Timers:
         if not (old.visible or locked):
             return None, ''  # Unknown background processes at startup are left alone.
         reset = old.deadline is not None
-        if gap>2*SCAN+4 or changed or high_cpu:
+        if gap>2*SCAN+4:
             old.deadline = None
         if state!='idle' or high_cpu:
             old.deadline = None
@@ -77,6 +78,12 @@ class Timers:
             old.deadline = now + duration
             old.warned = ''
             return duration, '' if reset else ('return' if duration==REAPPEARED else 'waiting')
+        # A renderer or helper can exit normally after the last window closes.
+        # The grace belongs to this desktop instance, not its temporary children.
+        # A changed group still needs a second complete, idle sample with the
+        # same members before stop_if_idle can pin and revalidate that group.
+        if changed:
+            old.deadline = max(old.deadline, now + SETTLE)
         return max(0,old.deadline-now), ''
 
 
