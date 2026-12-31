@@ -1,3 +1,4 @@
+import ctypes
 import subprocess
 import unittest
 from pathlib import PureWindowsPath
@@ -32,6 +33,71 @@ def snapshot(time, *, private=600*MIB, working=700*MIB, cpu=1, identity='same', 
 class MemoryAttributionTests(unittest.TestCase):
     def setUp(self):
         self.profiles = [profile('native'), profile('two', DIR2), profile('three', DIR3)]
+
+    def test_commit_and_physical_warnings_are_independent(self):
+        state = dict(total=12124*MIB, available=4200*MIB, commit_limit=16220*MIB, commit_free=8000*MIB)
+        self.assertEqual(memory.memory_warning(state), '')
+        self.assertEqual(memory.memory_warning(dict(state, available=1500*MIB)), 'ram')
+        self.assertEqual(memory.memory_warning(dict(state, commit_free=248*MIB)), 'commit')
+        self.assertEqual(memory.memory_warning(dict(state, available=638*MIB, commit_free=248*MIB)), 'both')
+        self.assertEqual(memory.memory_warning(dict(total=4096*MIB, available=1200*MIB)), '')
+        self.assertEqual(memory.memory_warning(dict(total=4096*MIB, available=650*MIB)), 'ram')
+
+    def test_only_verified_detached_handler_and_exact_profile_paths(self):
+        def handler(pid, directory=DIR2, db=DIR2, kind='crashpad-handler'):
+            return dict(row(pid, 31, '--type='+kind, '--user-data-dir='+directory,
+                            '--database='+db+r'\Crashpad'), detached=True)
+        rows = [row(200, 1, '--user-data-dir='+DIR3), handler(100), handler(101, db=DIR3),
+                handler(102, kind='renderer'), dict(handler(103),detached=False),
+                row(104, 100, '--type=utility'), dict(handler(105), parent=200),
+                handler(106, directory=r'C:\Other')]
+        groups = memory.assign_members(self.profiles,rows)
+        self.assertEqual([m.pid for m in groups['two']], [100])
+        self.assertTrue(groups['two'][0].detached)
+        self.assertFalse(groups['two'][0].trimmable)
+        self.assertEqual([m.pid for m in groups['three']], [200])
+        self.assertFalse(groups['native'])
+
+    def test_lost_parent_and_reused_pid_cannot_transfer_workers(self):
+        desktop = row(100,1,'--user-data-dir='+DIR2)
+        child = row(110,100,name='codex.exe',image=CLI)
+        other = row(200,1,'--user-data-dir='+DIR3)
+        for rows in ([desktop,child,other], [child,other],
+                     [child,other,row(100,200,'--type=renderer',creation=2100)]):
+            groups = memory.assign_members(self.profiles,rows)
+            self.assertNotIn(110,[m.pid for m in groups['three']])
+            ids=[m.pid for group in groups.values() for m in group]
+            self.assertEqual(len(ids),len(set(ids)))
+
+    def test_resident_counter_is_distinct_from_commit_and_legacy_fallback(self):
+        def counters(handle, ptr, size):
+            info = ptr._obj
+            info.WorkingSetSize, info.PrivateUsage = 110, 230
+            if size == ctypes.sizeof(memory._CountersEx2):
+                info.PrivateWorkingSetSize = 42
+            return True
+        k=SimpleNamespace(K32GetProcessMemoryInfo=counters)
+        self.assertEqual(memory._counters(k,1),(110,230,42))
+        k.K32GetProcessMemoryInfo=lambda h,p,n: n==ctypes.sizeof(memory._Counters) and counters(h,p,n)
+        self.assertEqual(memory._counters(k,1),(110,230,None))
+
+    def test_all_rows_use_one_ram_metric_and_unassigned_is_separate(self):
+        rows = [row(100,1,'--user-data-dir='+DIR2),row(200,1,'--user-data-dir='+DIR3),
+                row(300,9,name='codex.exe',image=CLI)]
+        def run(second):
+            values = [dict(working=120,private=300,resident=n,cpu=0) for n in (50,second)]
+            with patch.object(memory,'_kernel'), patch.object(memory,'_rows',return_value=(rows,False)), \
+                    patch.object(memory,'_read_member',side_effect=values), patch.object(memory,'_system'), \
+                    patch.object(memory,'_visible_order',return_value={}), \
+                    patch.object(memory.windows,'_package_family',return_value='OpenAI.Codex_example'):
+                return memory.report(self.profiles)
+        result=run(0)
+        self.assertEqual(result['unassigned'],1)
+        self.assertEqual(result['ram_kind'],'private_ws')
+        self.assertEqual([r['ram'] for r in result['profiles']],[0,50,0])
+        result=run(None)
+        self.assertEqual(result['ram_kind'],'working_set')
+        self.assertEqual([r['ram'] for r in result['profiles']],[0,120,120])
 
     def test_isolated_desktop_trees_and_native_renderers(self):
         rows = [row(100, 1), row(101, 100, '--type=renderer', r'--user-data-dir=C:\Native'),

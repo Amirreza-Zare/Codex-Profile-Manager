@@ -32,20 +32,21 @@ def sample_lines(profiles, snapshot, tracker, auto, last_action, width=80):
     lines.append(f"System RAM: {system['pressure']}% used   |   Available: {system['available']//memory.MIB:,} MiB")
     lines.append('')
     if not compact:
-        lines.append(f"{'PROFILE':22} {'DESKTOP':12} {'RAM MiB':>10} {'PRIVATE':>10}  TREND")
+        lines.append(f"{'PROFILE':22} {'DESKTOP':12} {'RAM MiB':>10} {'COMMIT':>10}  TREND")
     names = {p.id: label(p.name) for p in profiles}
     for row in snapshot['profiles']:
-        status = state_label(row['state'])
-        ram = f"{row['working']//memory.MIB:,}" + ('*' if row['partial'] else '') if row['measured'] else '--'
+        status = 'helper' if row.get('cleanup_only') else state_label(row['state'])
+        ram = f"{row.get('ram', row['working'])//memory.MIB:,}" + ('*' if row['partial'] else '') if row['measured'] else '--'
         private = f"{row['private']//memory.MIB:,}" + ('*' if row['partial'] else '') if row['measured'] else '--'
         trend = tracker.trend(row['id'])
         name = names.get(row['id'], 'Unknown profile')
         if compact:
-            lines.extend([f"{name} | {status}", f"  RAM: {ram} MiB   Private: {private} MiB", f"  Trend: {trend}"])
+            lines.extend([f"{name} | {status}", f"  RAM: {ram} MiB   Commit: {private} MiB", f"  Trend: {trend}"])
         else:
             lines.append(f"{name:22} {status:12} {ram:>10} {private:>10}  {trend}")
     lines.extend(['', '* Partial estimate   -- Not measured',
-                  'Shared RAM may be counted twice. Growth is not proof of a leak.',
+                  ('RAM excludes shared pages.' if snapshot.get('ram_kind') == 'private_ws'
+                   else 'Working set includes shared pages.'),
                   'Auto Boost: background only, RAM >= 85%, desktop RAM >= 512 MiB,',
                   'low observed CPU, 5 min cooldown. No automatic exit or restart.',
                   last_action])

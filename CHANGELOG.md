@@ -1,5 +1,12 @@
 # Changelog
 
+## Profile memory and low-memory warnings
+
+- Report private working sets when Windows supports them. Show full working sets and private commit in the profile tooltip. Mark the shared-memory fallback explicitly.
+- Warn when physical RAM or remaining Windows commit runs low. Ask before starting another desktop, including through ChatGPT Smart.
+- Identify detached crash reporters with matching profile paths, package and process metadata. Offer **Clean up** for an isolated profile whose desktop has already exited.
+- Keep the dashboard footer inside the monitor work area. Switch the maximize button to the restore icon when maximized.
+
 ## Auto-stop and Windows notifications
 
 - Keep the original one-minute deadline when helpers change on the same idle desktop. Verify a new group again before stopping it.

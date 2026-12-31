@@ -52,16 +52,16 @@ function Write-ProfileDashboard($entries, $memoryData, [int]$width = (Get-Consol
     Write-Host '  PROFILES' -ForegroundColor Cyan
     if ($wide) {
         $format = '  {0,-4} {1,-'+$nameWidth+'} {2,-12} {3,11} {4,11}'
-        Write-Host ($format -f 'No.','Profile','Desktop','RAM (MiB)','Private') -ForegroundColor Gray
+        Write-Host ($format -f 'No.','Profile','Desktop','RAM (MiB)','Commit') -ForegroundColor Gray
     }
     for ($i=0; $i -lt $entries.Count; $i++) {
         $entry=$entries[$i]; $row=$rows[$entry.Id]
-        $status=Get-DisplayedProfileState $row
+        $status=if ($row.cleanup_only) {'helper'} else {Get-DisplayedProfileState $row}
         $color=Get-StateColor $status
         $ram='--'; $private='--'
         if ($row -and $row.measured -gt 0) {
             $marker=if ($row.partial) {'*'} else {''}
-            $ram=(Format-MemoryMiB $row.working)+$marker
+            $ram=(Format-MemoryMiB $row.ram)+$marker
             $private=(Format-MemoryMiB $row.private)+$marker
         }
         if ($wide) {
@@ -74,7 +74,7 @@ function Write-ProfileDashboard($entries, $memoryData, [int]$width = (Get-Consol
             $name=Limit-DisplayText ([string]$entry.Name) ([Math]::Max(8,$width-8))
             Write-Host ('  [{0}] {1}' -f ($i+1),$name)
             Write-Host ('      '+$status) -ForegroundColor $color
-            Write-Host ('      RAM: {0} MiB   Private: {1} MiB' -f $ram,$private)
+            Write-Host ('      RAM: {0} MiB   Commit: {1} MiB' -f $ram,$private)
         }
     }
     if (-not $entries.Count) { Write-Host '  No profiles registered. Use M to add one.' -ForegroundColor Yellow }
@@ -88,6 +88,8 @@ function Write-ProfileDashboard($entries, $memoryData, [int]$width = (Get-Consol
         if ($width -ge 74) { Write-Host ('  ['+$bar+']') -ForegroundColor $color -NoNewline }
         Write-Host ('  ({0} MiB available)' -f (Format-MemoryMiB $memoryData.system.available))
     } else { Write-Host '  System RAM unavailable. Use F to refresh.' -ForegroundColor Yellow }
+    if ($memoryData.ram_kind -eq 'private_ws') { Write-Host '  RAM excludes shared pages.' -ForegroundColor Gray }
+    elseif ($memoryData) { Write-Host '  RAM includes shared pages.' -ForegroundColor Gray }
     Write-Host '  * Partial estimate   -- Not measured   H for help' -ForegroundColor Gray
     Write-Host ('  Refreshed: '+(Get-Date -Format 'HH:mm:ss')) -ForegroundColor Gray
 }

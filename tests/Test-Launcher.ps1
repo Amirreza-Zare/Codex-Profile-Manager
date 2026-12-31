@@ -99,6 +99,21 @@ Reset-Mocks @((State 'absent'))
 Launch-Profile $native
 Check-Events 'prompt|approved|start:native' 'explicit reopen launches once'
 
+function Confirm-MemoryWarning($entry,$system,$language) { $script:events.Add('memory'); return $script:approve }
+function Get-ProfileDesktopProcesses($entry) { return @() }
+function Invoke-ManagerEngine {
+    param([string[]]$CommandArgs)
+    if ($CommandArgs[0] -eq 'profile-status') { return @{stopped=$true;system=@{warning='commit'}} }
+    if ($CommandArgs[0] -ne 'launchable' -or $CommandArgs -notcontains '--confirm-open') { throw 'Unexpected launch' }
+    $script:events.Add('approved')
+}
+Reset-Mocks @() $false
+Launch-Profile $native
+Check-Events 'memory' 'Declining low memory keeps Stop and skips launch'
+Reset-Mocks @((State 'absent'))
+Launch-Profile $native
+Check-Events 'memory|approved|start:native' 'Single explicit warning before opening a stopped desktop'
+
 $script:ticket = 'a' * 64
 $script:held = $false
 function Invoke-ManagerEngine {
@@ -137,7 +152,7 @@ $script:profiles = @($native,$second)
 $script:smartChoice = $second.Id
 function Invoke-ManagerEngine {
     param([string[]]$CommandArgs)
-    if ($CommandArgs[0] -eq 'memory-report') { return @{smart=@{id=$script:smartChoice}} }
+    if ($CommandArgs[0] -eq 'memory-report') { return @{smart=@{id=$script:smartChoice};system=@{warning=$script:low};profiles=@(@{id=$script:smartChoice;state=$script:smartState})} }
     if ($CommandArgs[2] -ne $second.Id) { throw 'Wrong Smart profile' }
     switch ($CommandArgs[0]) {
         'launchable' {
@@ -154,6 +169,16 @@ Check-Events "guard|start:$id|opened|window:$id" 'Smart opens last stopped isola
 Reset-Mocks @((State 'focused' @($secondRow)))
 Open-SmartProfile
 Check-Events "guard|opened|window:$id" 'Smart focuses existing profile without restart'
+$script:low = 'ram'
+$script:smartState = 'absent'
+Reset-Mocks @() $false
+Open-SmartProfile
+Check-Events 'memory' 'Smart cancellation avoids opening another desktop under pressure'
+$script:smartState = 'running'
+Reset-Mocks @((State 'focused' @($secondRow))) $false
+Open-SmartProfile
+Check-Events "guard|opened|window:$id" 'Smart can still focus a running profile without a memory prompt'
+$script:low = ''
 Reset-Mocks @((State 'background' @($secondRow)),(State 'background' @($secondRow)))
 $failed=$false
 try { Open-SmartProfile } catch { $failed=$_.Exception.Message -like '*No window was confirmed*' }

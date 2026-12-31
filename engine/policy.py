@@ -133,13 +133,14 @@ def decorate(root, profiles, report):
     settings = load(root)
     status = watcher_status(root) if settings['enabled'] else {}
     report['smart'] = smart_target(settings, report, status)
-    report['automatic'] = {'enabled': settings['enabled'], 'running': bool(status)}
+    report['automatic'] = {'enabled': settings['enabled'], 'running': bool(status),
+                           'language': settings['language']}
     by_key = {p.id:p for p in profiles}
     for row in report['profiles']:
         key = row['id']
         event = settings['profiles'].get(key, {})
         row['stopped'] = event.get('stopped', False)
-        row['activity'] = activity.check(by_key[key]) if row['state']=='background' else None
+        row['activity'] = activity.check(by_key[key]) if row['state']=='background' or row.get('cleanup_only') else None
         row['timer'] = None
         timers = status.get('waiting')
         item = timers.get(key) if isinstance(timers,dict) else None

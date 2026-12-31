@@ -4,13 +4,15 @@ Switch between local Codex Desktop profiles on Windows, see which ones still use
 
 **[Download the Windows installer ZIP](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/latest/download/Codex-Profile-Manager-Windows.zip)** · [SHA-256 checksums](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/latest/download/SHA256SUMS.txt) · [Release notes](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/latest) · [راهنمای فارسی](#persian)
 
-![The purple sparkle marks Account3 as the Smart choice. Account2 is using 1.17 GB in the background.](docs/screenshots/dashboard-en.png)
+![The Windows memory warning, Account2 with a leftover crash reporter and Account3 running](docs/screenshots/memory-warning-en.png)
 
-*All screenshots use fictional profiles. This independent Windows utility works with the official Codex desktop app.*
+*All screenshots use fictional profiles and sample readings. This independent Windows utility works with the official Codex desktop app.*
 
 ### What changed
 
-**[Auto-stop and Windows notifications](#auto-stop-and-windows-notifications)** now keep the original 60-second deadline when an idle profile's helper processes change. The Windows banner stays visible for about 15 seconds. The dashboard also shows when it is waiting for the monitor and retries automatically.
+- **[RAM and low-memory warnings](#ram-and-low-memory-warnings)** show how much private RAM each profile uses and warn before opening another desktop under memory pressure.
+- **Helper only** identifies a crash reporter left behind by a closed profile. Select **Clean up** to review and close it.
+- **Maximize** keeps the bottom controls above the Windows taskbar. Click the two overlapping squares to restore the previous window size.
 
 ## Install on Windows
 
@@ -27,9 +29,32 @@ Use Windows 10 or 11 x64 with Windows PowerShell 5.1 and the Microsoft Store/MSI
 
 The installer is unsigned. You can compare the ZIP's SHA-256 with the [published checksums](https://github.com/Amirreza-Zare/Codex-Profile-Manager/releases/latest/download/SHA256SUMS.txt) using `Get-FileHash .\Codex-Profile-Manager-Windows.zip -Algorithm SHA256` in PowerShell.
 
+## RAM and low-memory warnings
+
+The screenshot above shows **4 GB of available RAM** and a low-memory warning. Windows can still run short of memory it can promise to applications. In this example, only **1.50 GB** remains before the system reaches its commit limit.
+
+| Dashboard reading | What it tells you |
+|---|---|
+| **System memory** | Windows and all running apps share this RAM. Hover over the usage or available figure to see total Windows commit usage and its limit. |
+| **Codex RAM** | On supported Windows builds, each profile contributes its private working set. Hover over a profile's RAM for the full working set and private commit. |
+| **RAM incl. shared** | Windows could not supply private working sets for the whole report. Shared pages can appear in more than one process, so the estimate can be higher. |
+| **Background** | Includes verified processes left by closed windows. In the example, Account2 uses 2 MB for a crash reporter. Only Account3 has an active desktop. |
+
+### When the amber warning appears
+
+The manager warns when either **available RAM falls to 2 GiB** or **remaining Windows commit falls to 3 GiB**. Each threshold is capped at 20% of its corresponding total on smaller systems. The warning clears on refresh when both readings recover.
+
+Save your work and close unused apps. The dashboard and **ChatGPT Smart** ask before starting another desktop while memory is low. Cancelling leaves a stopped profile stopped. You can still focus a running profile without a memory prompt. The manager leaves Windows paging settings unchanged.
+
+### If a closed profile still shows a process
+
+Select **Background** and look for **Helper only**. **Clean up** asks for confirmation before closing a verified crash reporter. A regular **Stop** also includes verified reporters for that profile. The manager checks the profile paths, package identity, Windows user, session and process creation times. It excludes processes with uncertain ownership from profile totals and Stop. Hover over **Codex RAM** to check for unassigned processes.
+
+A lower number after upgrading can reflect the change in measurement. It does not by itself mean Windows freed RAM.
+
 ## ChatGPT Smart
 
-Look for the **purple sparkle** next to a profile name. It shows the choice at the last dashboard refresh. Press **F5** for an update. Smart checks again when you click it.
+Look for the **purple sparkle** next to a profile name on the [dashboard](docs/screenshots/dashboard-en.png). It shows the choice at the last dashboard refresh. Press **F5** for an update. Smart checks again when you click it.
 
 | What is open? | What Smart does |
 |---|---|
@@ -45,8 +70,22 @@ In the example, Account3 is running in the first screenshot. After both profiles
 |---|---|
 | [![Smart shortcut settings select Account3](docs/screenshots/smart-en.png)](docs/screenshots/smart-en.png) | [![Account2 is selected with both profiles stopped](docs/screenshots/smart-stopped.png)](docs/screenshots/smart-stopped.png) |
 
-Clicking **ChatGPT Smart** explicitly requests a reopen, so it can open the selected stopped profile without an extra prompt. It verifies the window before clearing the Stop flag. It never forces a restart. The **original Store icon** still opens the Windows profile. Each profile keeps its sign-in, chats and local settings in its own location.
+Clicking **ChatGPT Smart** normally opens the selected stopped profile directly. You may see a low-memory warning first. Smart verifies the window before clearing the Stop flag. It never forces a restart. The **original Store icon** still opens the Windows profile. Each profile keeps its sign-in, chats and local settings in its own location.
+### نمایش رم و هشدار کمبود حافظه
 
+![هشدار کمبود حافظه، دکمهٔ پاک‌سازی گزارشگر خطای Account2 و پنجرهٔ فعال Account3 با داده‌های نمونه](docs/screenshots/memory-warning-fa.png)
+
+<p dir="rtl">در این تصویر نمونه، ۴ گیگابایت رم آزاد است، اما ویندوز فقط می‌تواند ۱٫۵ گیگابایت حافظهٔ دیگر به برنامه‌ها اختصاص دهد. به همین دلیل هشدار زرد را می‌بینید. برای دیدن مقدار حافظهٔ تعهدشده و سقف آن، نشانگر را روی عدد مصرف حافظهٔ سیستم ببرید.</p>
+
+<p dir="rtl"><strong>زمان هشدار</strong> وقتی رم آزاد به ۲ گیگابایت یا کمتر برسد، یا تا سقف تعهد حافظهٔ ویندوز ۳ گیگابایت یا کمتر باقی بماند، پنل هشدار می‌دهد. در سیستم‌های کوچک‌تر هر آستانه حداکثر ۲۰ درصد ظرفیت مربوط است. با رفع کمبود، هشدار در به‌روزرسانی بعدی پنل محو می‌شود.</p>
+
+<p dir="rtl">ابتدا کارتان را ذخیره کنید و برنامه‌های اضافی را ببندید. در این شرایط، پنل و میان‌بر هوشمند پیش از اجرای پروفایل جدید تأیید می‌گیرند. اگر منصرف شوید، حساب متوقف‌شده همچنان متوقف می‌ماند. رفتن به پنجرهٔ یک حساب فعال نیازی به تأیید ندارد.</p>
+
+<p dir="rtl"><strong>رم هر حساب</strong> در ویندوزهای سازگار، پنل فقط رم اختصاصی پردازش‌های تأییدشده را جمع می‌زند. برای مقایسه با مقدار شامل حافظهٔ مشترک، نشانگر را روی عدد رم حساب ببرید. کمتر شدن عدد پس از به‌روزرسانی ممکن است به دلیل تغییر روش اندازه‌گیری باشد.</p>
+
+<p dir="rtl"><strong>پردازش باقی‌مانده</strong> در تصویر، پنجرهٔ Account2 بسته است و گزارشگر خطای آن ۲ مگابایت رم مصرف می‌کند. دکمهٔ «پاک‌سازی» پس از تأیید، فقط گزارشگرهای تأییدشدهٔ همان حساب را می‌بندد. برنامه پردازش‌های با مالکیت نامشخص را به حساب دیگری نسبت نمی‌دهد و آن‌ها را متوقف نمی‌کند.</p>
+
+<p dir="rtl">با بزرگ کردن پنجره، نوار پایین برنامه بالای نوار وظیفهٔ ویندوز می‌ماند. برای بازگرداندن پنجره به اندازهٔ قبلی، دکمهٔ دو مربع را بزنید.</p>
 Use **Shortcuts → Create Smart shortcut** to restore the desktop and Start links. For a fixed destination, choose **Create separate shortcuts for all profiles**.
 
 ## Auto-stop and Windows notifications
@@ -102,6 +141,14 @@ The manager rechecks ownership, process identities and window visibility before 
 
 ![پنجرهٔ ساخت میان‌بر هوشمند و نمایش حساب نمونهٔ منتخب](docs/screenshots/smart-fa.png)
 
+### حافظه و پنجرهٔ برنامه
+
+<p dir="rtl">وقتی رم آزاد به ۲ گیگابایت یا ظرفیت باقی‌مانده تا سقف تعهد حافظهٔ ویندوز به ۳ گیگابایت برسد، پنل هشدار می‌دهد. در سیستم‌های کوچک‌تر هر آستانه حداکثر ۲۰ درصد ظرفیت مربوط است. در این شرایط، پنل و میان‌بر هوشمند پیش از اجرای پروفایل جدید تأیید می‌گیرند. با لغو، حساب متوقف‌شده همچنان متوقف می‌ماند. برای دیدن میزان تعهد حافظه، نشانگر را روی مصرف حافظهٔ سیستم ببرید.</p>
+
+<p dir="rtl">در ویندوزهای سازگار، عدد رم هر پروفایل حافظهٔ اختصاصی پردازش‌های تأییدشده را نشان می‌دهد. برای دیدن مقدار با احتساب حافظهٔ مشترک، نشانگر را روی عدد ببرید. اگر فقط گزارشگر خطا باقی مانده باشد، می‌توانید با «پاک‌سازی» آن را ببندید. پردازش‌هایی که تعلقشان به حساب مشخص نیست به حساب دیگری اضافه یا بسته نمی‌شوند.</p>
+
+<p dir="rtl">با بزرگ کردن پنجره، نوار پایین برنامه بالای نوار وظیفهٔ ویندوز می‌ماند. برای بازگرداندن پنجره به اندازهٔ قبلی دکمهٔ دو مربع را بزنید.</p>
+
 ### توقف خودکار و اعلان ویندوز
 
 <p dir="rtl"><strong>توقف خودکار</strong> در اولین نصب خاموش است. آن را از پایین پنل فعال کنید. نشان سبز یعنی ناظر فعال است. اگر «در انتظار ناظر» را دیدید، پنل را باز بگذارید تا دوباره تلاش کند. اگر پروفایل از قبل در پس‌زمینه بوده، یک‌بار آن را باز کنید و آخرین پنجره‌اش را ببندید.</p>
@@ -133,9 +180,9 @@ To uninstall, disable the monitor, close the dashboard, unpin the links and remo
 ## More tools and source setup
 
 <details>
-<summary>Dashboard controls, console commands and memory estimates</summary>
+<summary>Dashboard controls, console commands and Memory Watch</summary>
 
-The dashboard refreshes every 20 seconds while visible and idle. Filter by **All**, **Running** or **Background**. Use **…** for renaming, closing, removing a registration or trimming a working set. Hover over the RAM estimate for private memory. A missing desktop can still have independent workers. Refresh an unknown status before acting.
+The dashboard refreshes every 20 seconds while visible and idle. Filter by **All**, **Running** or **Background**. Use **…** for renaming, closing, removing a registration or trimming a working set. Maximizing keeps the footer above the Windows taskbar. The middle title bar button changes to two overlapping squares to restore the window.
 
 Select **Console tools**, then use a profile number to launch or focus a profile. The console also accepts the following keys.
 
@@ -146,7 +193,7 @@ Select **Console tools**, then use a profile number to launch or focus a profile
 | `B`, `W` | Trim a working set or open Memory Watch |
 | `C`, `X`, `K` | Request close, request restart or stop a background profile after confirmation |
 
-**Close** and **Restart** attempt a graceful close first. Check the target before confirming a forced exit. Memory estimates can count shared pages more than once. Trimming may briefly slow the program and memory usage can grow again.
+**Close** and **Restart** attempt a graceful close first. Check the target before confirming a forced exit. Trimming may briefly slow the program and memory usage can grow again.
 
 Memory Watch samples about once per minute. A stable group with sustained growth of at least 128 MiB and 20% in private bytes over at least 10 minutes triggers a warning. Auto Boost is off by default. It requires two low-CPU background samples, at least 85% physical RAM usage and a desktop working set of at least 512 MiB. It trims at most one candidate per sample with a five-minute cooldown per profile. Memory Watch cannot terminate or restart processes.
 

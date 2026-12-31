@@ -1,7 +1,7 @@
 """Local, opt-in memory tools. Never terminate processes or modify Codex data.
 
-Only verified, same-user/session Codex desktop processes and known descendants
-are measured. Trimming is restricted to the desktop executable (including its
+Only verified, same-user/session desktops, their known descendants and
+profile-specific detached crash reporters are attributed. Trimming is restricted to the desktop executable (including its
 renderers), not app servers, tools, unrelated applications or system caches.
 """
 from __future__ import annotations
@@ -33,6 +33,7 @@ class Member(NamedTuple):
     root: bool
     trimmable: bool
     image: str
+    detached: bool = False
 
 
 def _path(value):
@@ -99,6 +100,24 @@ def assign_members(profiles, rows):
             changed = True
         if not changed:
             break
+    # A previous desktop can leave its Crashpad handler behind. Only include
+    # an independently verified orphan with BOTH explicit profile paths.
+    # Do this last so its descendants never inherit this special attribution.
+    for pid, row in nodes.items():
+        if not row.get('detached') or pid in assigned or row['parent'] in nodes:
+            continue
+        args = row['argv']
+        data = windows._switches(args, '--user-data-dir')
+        db = windows._switches(args, '--database')
+        if (row['name'].lower() != 'chatgpt.exe' or not windows._DESKTOP_PATH.search(row['image'])
+                or windows._switches(args, '--type') != ['crashpad-handler']
+                or len(data)!=1 or len(db)!=1 or not _path(data[0])):
+            continue
+        key = dirs.get(_path(data[0]))
+        if (key is None or key == native
+                or _path(db[0]) != ntpath.join(_path(data[0]), 'crashpad')):
+            continue
+        groups[key].append(Member(pid, row['creation'], False, False, row['image'], True))
     return groups
 
 
@@ -109,10 +128,23 @@ class _Counters(ctypes.Structure):
         'QuotaNonPagedPoolUsage', 'PagefileUsage', 'PeakPagefileUsage', 'PrivateUsage')]
 
 
+class _CountersEx2(_Counters):
+    _fields_ = [('PrivateWorkingSetSize', ctypes.c_size_t),
+                ('SharedCommitUsage', ctypes.c_ulonglong)]
+
+
 class _MemoryStatus(ctypes.Structure):
     _fields_ = [('dwLength', wt.DWORD), ('dwMemoryLoad', wt.DWORD)] + [
         (name, ctypes.c_ulonglong) for name in ('ullTotalPhys','ullAvailPhys','ullTotalPageFile',
         'ullAvailPageFile','ullTotalVirtual','ullAvailVirtual','ullAvailExtendedVirtual')]
+
+
+class _PerformanceInfo(ctypes.Structure):
+    _fields_ = [('cb', wt.DWORD)] + [
+        (name, ctypes.c_size_t) for name in (
+            'CommitTotal', 'CommitLimit', 'CommitPeak', 'PhysicalTotal', 'PhysicalAvailable',
+            'SystemCache', 'KernelTotal', 'KernelPaged', 'KernelNonpaged', 'PageSize')
+    ] + [(name, wt.DWORD) for name in ('HandleCount', 'ProcessCount', 'ThreadCount')]
 
 
 def _kernel():
@@ -135,6 +167,8 @@ def _kernel():
     k.K32EmptyWorkingSet.restype = wt.BOOL
     k.GlobalMemoryStatusEx.argtypes = (ctypes.POINTER(_MemoryStatus),)
     k.GlobalMemoryStatusEx.restype = wt.BOOL
+    k.K32GetPerformanceInfo.argtypes = (ctypes.POINTER(_PerformanceInfo), wt.DWORD)
+    k.K32GetPerformanceInfo.restype = wt.BOOL
     return k
 
 
@@ -148,7 +182,36 @@ def _system(k):
     info.dwLength = ctypes.sizeof(info)
     if not k.GlobalMemoryStatusEx(ctypes.byref(info)):
         raise ctypes.WinError(ctypes.get_last_error())
-    return {'pressure': int(info.dwMemoryLoad), 'total': int(info.ullTotalPhys), 'available': int(info.ullAvailPhys)}
+    status = {'pressure': int(info.dwMemoryLoad), 'total': int(info.ullTotalPhys),
+              'available': int(info.ullAvailPhys)}
+    perf = _PerformanceInfo()
+    perf.cb = ctypes.sizeof(perf)
+    if k.K32GetPerformanceInfo(ctypes.byref(perf), perf.cb) and perf.CommitLimit and perf.PageSize:
+        status['commit_used'] = perf.CommitTotal * perf.PageSize
+        status['commit_limit'] = perf.CommitLimit * perf.PageSize
+        status['commit_free'] = max(0, status['commit_limit'] - status['commit_used'])
+    status['warning'] = memory_warning(status)
+    return status
+
+
+def memory_warning(status):
+    # Give a new desktop some headroom. Cap both thresholds on smaller PCs.
+    low_ram = status['available'] <= min(2048 * MIB, status['total'] // 5)
+    limit = status.get('commit_limit', 0)
+    low_commit = limit and status['commit_free'] <= min(3072 * MIB, limit // 5)
+    if low_commit:
+        return 'both' if low_ram else 'commit'
+    return 'ram' if low_ram else ''
+
+
+def launch_memory():
+    # This advisory must not prevent a launch if counters are unavailable.
+    if os.name == 'nt':
+        try:
+            return _system(_kernel())
+        except (OSError, AttributeError):
+            pass
+    return {}
 
 
 def _visible_order():
@@ -183,6 +246,19 @@ def _visible_order():
 
 def _visible_pids():
     return set(_visible_order())
+
+
+def _parent_exited(k, pid):
+    if not pid:
+        return False
+    handle = k.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+    if not handle:
+        return ctypes.get_last_error() == 87  # ERROR_INVALID_PARAMETER: PID is gone
+    try:
+        # A terminated process object may still have outstanding handles.
+        return k.WaitForSingleObject(handle, 0) == 0
+    finally:
+        k.CloseHandle(handle)
 
 
 def _rows(k):
@@ -222,7 +298,10 @@ def _rows(k):
         except OSError:
             uncertain |= name == 'chatgpt.exe'
             continue
-        if name == 'chatgpt.exe' and not windows._switches(argv,'--type'):
+        kind = windows._switches(argv, '--type')
+        detached = (name == 'chatgpt.exe' and kind == ['crashpad-handler']
+                    and _parent_exited(k, row['parent']))
+        if name == 'chatgpt.exe' and (not kind or detached):
             # Refuse path spoofing: a root must have the corresponding registered MSIX identity.
             package = windows._package_family(row['pid'],row['creation'])
             match = windows._DESKTOP_PATH.search(image)
@@ -231,12 +310,30 @@ def _rows(k):
                 continue
             if not match or package.casefold() != '_'.join(match.groups()).casefold():
                 continue
-        result.append({**row, 'argv': argv})
+        result.append({**row, 'argv': argv, 'detached': detached})
     return result, uncertain
 
 
 def _filetime(ft):
     return (ft.dwHighDateTime << 32) + ft.dwLowDateTime
+
+
+def _counters(k, handle):
+    # EX2 separates private resident pages from shared pages and from
+    # private commit. Older Windows builds may only fill the EX prefix.
+    info = _CountersEx2()
+    info.cb = ctypes.sizeof(info)
+    info.PrivateWorkingSetSize = ctypes.c_size_t(-1).value
+    resident = None
+    if k.K32GetProcessMemoryInfo(handle, ctypes.byref(info), info.cb):
+        if info.cb >= ctypes.sizeof(_CountersEx2) and info.PrivateWorkingSetSize <= info.WorkingSetSize:
+            resident = int(info.PrivateWorkingSetSize)
+    else:
+        info = _Counters()
+        info.cb = ctypes.sizeof(info)
+        if not k.K32GetProcessMemoryInfo(handle, ctypes.byref(info), info.cb):
+            raise ctypes.WinError(ctypes.get_last_error())
+    return int(info.WorkingSetSize), int(info.PrivateUsage), resident
 
 
 def _read_member(k, member, trim=False):
@@ -256,20 +353,14 @@ def _read_member(k, member, trim=False):
             raise ctypes.WinError(ctypes.get_last_error())
         if abs(_filetime(creation) - member.creation) > 9 or k.WaitForSingleObject(handle, 0) != 0x102:  # WAIT_TIMEOUT = still running
             raise OSError('Process changed or exited')
-        def counters():
-            info = _Counters()
-            info.cb = ctypes.sizeof(info)
-            if not k.K32GetProcessMemoryInfo(handle, ctypes.byref(info), info.cb):
-                raise ctypes.WinError(ctypes.get_last_error())
-            return int(info.WorkingSetSize), int(info.PrivateUsage)
-        before, private = counters()
+        before, private, resident = _counters(k, handle)
         if trim:
             if not member.trimmable:
                 raise OSError('Worker processes are not eligible for trimming')
             if not k.K32EmptyWorkingSet(handle):
                 raise ctypes.WinError(ctypes.get_last_error())
-        after, after_private = counters() if trim else (before, private)
-        return {'working': after, 'private': after_private, 'before': before,
+        after, after_private, resident = _counters(k, handle) if trim else (before, private, resident)
+        return {'working': after, 'private': after_private, 'resident': resident, 'before': before,
                 'cpu': (_filetime(kernel_time) + _filetime(user_time)) / 10_000_000}
     finally:
         k.CloseHandle(handle)
@@ -280,7 +371,7 @@ def group_identity(members):
     return hashlib.sha256(repr(pairs).encode()).hexdigest() if members else ''
 
 
-def _collect(profiles):
+def _collect(profiles, *, include_unassigned=False):
     k = _kernel()
     rows, uncertain = _rows(k)
     groups = assign_members(profiles, rows)
@@ -290,6 +381,7 @@ def _collect(profiles):
         visible = None
     system = _system(k)
     reports = []
+    have_resident = True
     for profile in profiles:
         members = groups[profile.id]
         roots = [m for m in members if m.root]
@@ -298,7 +390,7 @@ def _collect(profiles):
         # Only app windows count toward the launch order, never an editor or worker.
         rank = min((visible[m.pid] for m in members if m.trimmable and visible and m.pid in visible),
                    default=None)
-        working = private = desktop_working = 0
+        working = private = desktop_working = resident = 0
         cpu = 0.0
         failed = 0
         for member in members:
@@ -309,21 +401,40 @@ def _collect(profiles):
                 continue
             working += value['working']
             private += value['private']
+            if value.get('resident') is None:
+                have_resident = False
+            else:
+                resident += value['resident']
             cpu += value['cpu']
             if member.trimmable:
                 desktop_working += value['working']
         # Only a stable, complete set is eligible for trend/auto analysis.
         identity = group_identity(members)
         reports.append({'id': profile.id, 'state': state, 'window_rank': rank,
-                        'working': working, 'private': private,
+                        'working': working, 'private': private, 'ram': resident,
+                        'detached': sum(m.detached for m in members),
+                        'cleanup_only': bool(members and not roots and visible is not None
+                            and all(m.detached and m.pid not in visible for m in members)),
                         'desktop_working': desktop_working, 'cpu': cpu, 'identity': identity,
                         'root_identity': group_identity(roots),
                         'count': len(members), 'measured': len(members)-failed, 'partial': bool(failed or uncertain), 'roots': len(roots)})
-    return k, groups, {'system': system, 'profiles': reports, 'time': time.time()}
+    # Never mix counter types in the dashboard totals.
+    if not have_resident:
+        for row in reports:
+            row['ram'] = row['working']
+    data = {'system': system, 'profiles': reports, 'time': time.time(),
+            'ram_kind': 'private_ws' if have_resident else 'working_set'}
+    if include_unassigned:
+        # Report other packaged processes separately. They never become stop
+        # or trim targets merely because another profile's desktop closed.
+        assigned = {m.pid for group in groups.values() for m in group}
+        data['unassigned'] = sum(1 for r in rows if r['pid'] not in assigned and
+            (windows._package_family(r['pid'], r['creation']) or '').casefold().startswith('openai.codex_'))
+    return k, groups, data
 
 
 def report(profiles):
-    return _collect(profiles)[2]
+    return _collect(profiles, include_unassigned=True)[2]
 
 
 def desktop_roots(profiles,key):

@@ -62,6 +62,7 @@ function Set-Gauge($percent) {
 
 function Format-Size($bytes) {
     if ($null -eq $bytes) { return '--' }
+    if ($bytes -gt 0 -and $bytes -lt 1MB) { return '<1 MB' }
     if ($bytes -ge 1GB) { return ('{0:0.00} GB' -f ($bytes/1GB)) }
     return ('{0:N0} MB' -f ($bytes/1MB))
 }
@@ -74,18 +75,79 @@ function Get-Sample {
     )
     $data = [pscustomobject]@{
         smart = [pscustomobject]@{id='sample-3'; reason='window'}
+        ram_kind = 'private_ws'
         system = [pscustomobject]@{pressure=68; available=(5184*1MB); total=16GB}
         profiles = @(
-            [pscustomobject]@{id='native'; state='absent'; count=0; measured=0; working=0; private=0; roots=0}
-            [pscustomobject]@{id='sample-2'; state='background'; count=12; measured=12; working=1203MB; private=969MB; roots=1; identity='demo'}
-            [pscustomobject]@{id='sample-3'; state='running'; count=14; measured=14; working=1522MB; private=1340MB; roots=1; identity='demo'}
+            [pscustomobject]@{id='native'; state='absent'; count=0; measured=0; ram=0; working=0; private=0; roots=0}
+            [pscustomobject]@{id='sample-2'; state='background'; count=12; measured=12; ram=684MB; working=1203MB; private=969MB; roots=1; identity='demo'}
+            [pscustomobject]@{id='sample-3'; state='running'; count=14; measured=14; ram=847MB; working=1522MB; private=1340MB; roots=1; identity='demo'}
         )
     }
     [pscustomobject]@{Entries=$entries; Data=$data}
 }
 
+function Initialize-WindowBounds {
+    # Borderless WPF normally maximizes over the taskbar. Set native pixel
+    # bounds relative to the selected monitor, including top/left taskbars.
+    if (-not ('CodexProfileManager.WorkArea' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace CodexProfileManager {
+    public static class WorkArea {
+        [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)] struct MonitorInfo {
+            public int Size;
+            public Rect Monitor, Work;
+            public int Flags;
+        }
+        [StructLayout(LayoutKind.Sequential)] struct Point { public int X, Y; }
+        [StructLayout(LayoutKind.Sequential)] struct MinMax {
+            public Point Reserved, MaxSize, MaxPosition, MinTrack, MaxTrack;
+        }
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr window, int flags);
+        [DllImport("user32.dll")] static extern bool GetMonitorInfoW(IntPtr monitor, ref MonitorInfo info);
+        public static IntPtr Hook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) {
+            if (msg != 0x24 || lParam == IntPtr.Zero) return IntPtr.Zero; // WM_GETMINMAXINFO
+            var info = new MonitorInfo();
+            info.Size = Marshal.SizeOf(typeof(MonitorInfo));
+            if (!GetMonitorInfoW(MonitorFromWindow(hwnd, 2), ref info)) return IntPtr.Zero;
+            var area = info.Work;
+            if (area.Right <= area.Left || area.Bottom <= area.Top) return IntPtr.Zero;
+            var bounds = (MinMax)Marshal.PtrToStructure(lParam, typeof(MinMax));
+            bounds.MaxPosition.X = area.Left - info.Monitor.Left;
+            bounds.MaxPosition.Y = area.Top - info.Monitor.Top;
+            bounds.MaxSize.X = area.Right - area.Left;
+            bounds.MaxSize.Y = area.Bottom - area.Top;
+            Marshal.StructureToPtr(bounds, lParam, false);
+            handled = true;
+            return IntPtr.Zero;
+        }
+    }
+}
+'@
+    }
+    $window.Add_SourceInitialized({
+        $source = [Windows.Interop.HwndSource]::FromHwnd(([Windows.Interop.WindowInteropHelper]::new($window)).Handle)
+        $source.AddHook([Delegate]::CreateDelegate([Windows.Interop.HwndSourceHook], [CodexProfileManager.WorkArea].GetMethod('Hook')))
+    })
+}
+
+function Update-CaptionButtons {
+    $maximized = $window.WindowState -eq 'Maximized'
+    $ui.MaximizeIcon.Visibility = if ($maximized) { 'Collapsed' } else { 'Visible' }
+    $ui.RestoreIcon.Visibility = if ($maximized) { 'Visible' } else { 'Collapsed' }
+    $ui.Maximize.ToolTip = if ($maximized) { $words.RestoreWindow } else { $words.MaximizeWindow }
+    $ui.Minimize.ToolTip = $words.MinimizeWindow
+    $ui.Quit.ToolTip = $words.QuitWindow
+    foreach ($button in $ui.Minimize, $ui.Maximize, $ui.Quit) {
+        [Windows.Automation.AutomationProperties]::SetName($button, $button.ToolTip)
+    }
+}
+
 function Set-Language {
     $script:words = if ($Locale -eq 'fa') { $Persian } else { $English }
+    Update-CaptionButtons
     $ui.Screen.FlowDirection = if ($Locale -eq 'fa') { 'RightToLeft' } else { 'LeftToRight' }
     $ui.PreviewText.Text = $words.Preview
     $ui.LanguageText.Text = $words.Language
@@ -102,6 +164,7 @@ function Set-Language {
 function New-ProfileRow($entry,$stat,$index) {
     $row = [Windows.Markup.XamlReader]::Parse($rowSource)
     $state = if ($stat) { $stat.state } else { 'unknown' }
+    $helperOnly = $state -eq 'absent' -and $stat.detached -gt 0
     $target = [pscustomobject]@{Entry=$entry; Stat=$stat}
     $name = $row.FindName('ProfileName')
     $name.Text = $entry.Name
@@ -117,6 +180,10 @@ function New-ProfileRow($entry,$stat,$index) {
     if ($state -eq 'absent' -and $stat.stopped) {
         $detail.Text = $words.Held
         $detail.Foreground = '#C7AEFF'
+    }
+    if ($helperOnly) {
+        $detail.Text = $words.CrashHelper
+        $detail.Foreground = '#FBC16B'
     }
     if ($state -eq 'background') {
         if ($stat.activity -in 'busy','unknown') {
@@ -152,14 +219,18 @@ function New-ProfileRow($entry,$stat,$index) {
         'background' { '#FBC16B'; '#392D21' }
         default { '#B2B4CA'; '#272935' }
     }
-    $row.FindName('Status').Text = $words[$state]
+    if ($helperOnly) { $color = @('#FBC16B','#392D21') }
+    $row.FindName('Status').Text = if ($helperOnly) { $words.HelperOnly } else { $words[$state] }
     $row.FindName('Status').Foreground = $color[0]
     $row.FindName('Dot').Fill = $color[0]
     $row.FindName('Badge').Background = $color[1]
     $memory = $row.FindName('Memory')
-    $memory.Text = if ($stat.measured) { (Format-Size $stat.working) + $(if ($stat.partial) {'*'}) }
-                   elseif ($state -eq 'absent') { '0 MB' } else { '--' }
-    if ($stat.measured) { $memory.ToolTip = $words.Private -f (Format-Size $stat.private) }
+    $memory.Text = if ($stat.measured) { (Format-Size $stat.ram) + $(if ($stat.partial) {'*'}) }
+                   elseif ($state -eq 'absent' -and -not $stat.count) { '0 MB' } else { '--' }
+    if ($stat.measured) {
+        $memory.ToolTip = $ui.BackgroundValue.ToolTip + [Environment]::NewLine + ($words.RamDetails -f (Format-Size $stat.working),(Format-Size $stat.private))
+        if ($stat.detached) { $memory.ToolTip += [Environment]::NewLine + ($words.DetachedCount -f $stat.detached) }
+    }
     $row.FindName('Processes').Text = if (-not $stat -or ($state -eq 'unknown' -and -not $stat.count)) { $words.Unknown }
         elseif ($stat.count -eq 1) { $words.SingleProcess } else { $words.Processes -f $stat.count }
     $open = $row.FindName('Open')
@@ -169,9 +240,9 @@ function New-ProfileRow($entry,$stat,$index) {
     $row.FindName('OpenText').Text = switch ($state) {
         'background' { $words.Reopen }; 'running' { $words.Focus }; default { $words.Open }
     }
-    $row.FindName('StopText').Text = $words.Stop
-    if ($state -ne 'background') { $stop.Visibility = 'Collapsed' }
-    $stop.IsEnabled = $state -eq 'background' -and $stat.roots -eq 1 -and -not $stat.partial -and [bool]$stat.identity
+    $row.FindName('StopText').Text = if ($helperOnly) { $words.Clean } else { $words.Stop }
+    if ($state -ne 'background' -and -not $helperOnly) { $stop.Visibility = 'Collapsed' }
+    $stop.IsEnabled = (($state -eq 'background' -and $stat.roots -eq 1) -or ($helperOnly -and $stat.cleanup_only)) -and -not $stat.partial -and [bool]$stat.identity
     $more.ToolTip = $words.More
     [Windows.Automation.AutomationProperties]::SetName($more,($words.More + ' ' + $entry.Name))
     $open.Add_Click({param($source,$eventArgs) Start-Action 'Open' $source.Tag})
@@ -191,18 +262,45 @@ function Show-Dashboard {
     $ui.Usage.Text = '--'
     $ui.Available.Text = $ui.CodexDetail.Text = $ui.BackgroundDetail.Text = ''
     $ui.CodexValue.Text = $ui.BackgroundValue.Text = '--'
+    $ui.MemoryWarning.Visibility = 'Collapsed'
+    $ui.MemoryWarningText.Text = ''
+    $ui.MemorySummary.Height = 148
+    $ui.MemorySummary.Margin = '30,24,30,0'
+    $ui.Usage.ToolTip = $ui.Available.ToolTip = $null
     if ($data.system) {
         $ui.Usage.Text = '{0:0.0} / {1:0.0} GB' -f (($data.system.total-$data.system.available)/1GB),($data.system.total/1GB)
         $free = Format-Size $data.system.available
         if ($Locale -eq 'fa') { $free = [char]0x200e + $free }
         $ui.Available.Text = $words.Available -f $free
-        $active = @($data.profiles | Where-Object { $_.roots -gt 0 })
-        $background = @($active | Where-Object { $_.state -eq 'background' })
+        if ($data.system.commit_limit) {
+            $ui.Usage.ToolTip = $ui.Available.ToolTip = $words.CommitUsage -f (Format-Size $data.system.commit_used),(Format-Size $data.system.commit_limit)
+        }
+        if ($data.system.warning) {
+            $remaining = Format-Size $data.system.commit_free
+            if ($Locale -eq 'fa') { $remaining = [char]0x200e + $remaining }
+            $ui.MemoryWarningText.Text = $words.MemoryWarning -f $free,$remaining
+            $ui.MemorySummary.Height = 116
+            $ui.MemorySummary.Margin = '30,12,30,0'
+            $ui.MemoryWarning.Visibility = 'Visible'
+        }
+        $active = @($data.profiles | Where-Object { $_.roots -gt 0 -or $_.detached })
+        $background = @($active | Where-Object { $_.state -eq 'background' -or ($_.state -eq 'absent' -and $_.detached) })
+        $ui.CodexValue.ToolTip = $ui.BackgroundValue.ToolTip = if ($data.ram_kind -eq 'private_ws') { $words.PrivateRam } else { $words.SharedRam }
+        $ui.CodexLabel.Text = if ($data.ram_kind -eq 'private_ws') { $words.CodexLabel } else { $words.SharedLabel }
         $partial = if (@($data.profiles | Where-Object { $_.partial -or $_.state -eq 'unknown' }).Count) { '*' } else { '' }
-        $ui.CodexValue.Text = (Format-Size ([long]($active | Measure-Object working -Sum).Sum)) + $partial
-        $ui.BackgroundValue.Text = (Format-Size ([long]($background | Measure-Object working -Sum).Sum)) + $partial
-        $ui.CodexDetail.Text = if ($active.Count -eq 1) { $words.ActiveOne } else { $words.ActiveCount -f $active.Count }
+        $ui.CodexValue.Text = (Format-Size ([long]($active | Measure-Object ram -Sum).Sum)) + $partial
+        $ui.BackgroundValue.Text = (Format-Size ([long]($background | Measure-Object ram -Sum).Sum)) + $partial
+        $ui.CodexDetail.ToolTip = $null
+        if ($data.unassigned) {
+            $ui.CodexDetail.ToolTip = $words.Unassigned -f $data.unassigned
+            $ui.CodexValue.ToolTip += [Environment]::NewLine + $ui.CodexDetail.ToolTip
+        }
+        $desktops = @($active | Where-Object { $_.roots -gt 0 }).Count
+        $ui.CodexDetail.Text = if ($desktops -eq 1) { $words.ActiveOne } else { $words.ActiveCount -f $desktops }
         $ui.BackgroundDetail.Text = if ($background.Count -eq 1) { $words.BackgroundOne } else { $words.BackgroundCount -f $background.Count }
+        if ($background.Count -and -not @($background | Where-Object { $_.roots -gt 0 }).Count) {
+            $ui.BackgroundDetail.Text = $words.HelperOnly
+        }
         if ($partial) { $ui.CodexDetail.Text = $words.Partial }
     }
     foreach ($name in 'All','Running','Background') {
@@ -214,7 +312,7 @@ function Show-Dashboard {
     $index = 0
     foreach ($entry in $model.Entries) {
         $stat = $data.profiles | Where-Object { $_.id -ceq $entry.Id } | Select-Object -First 1
-        if ($filter -eq 'All' -or $filter -eq $stat.state) {
+        if ($filter -eq 'All' -or $filter -eq $stat.state -or ($filter -eq 'Background' -and $stat.state -eq 'absent' -and $stat.detached)) {
             [void]$ui.Rows.Children.Add((New-ProfileRow $entry $stat $index))
         }
         $index++
@@ -282,7 +380,7 @@ function Show-Dialog($action, $target=$null) {
             $items = @('Rename')
             if ($target.Stat.state -eq 'running') { $items += 'Close' }
             if ($target.Stat.state -in 'running','background') { $items += 'Trim' }
-            if ($target.Stat.state -eq 'absent') { $items += 'Remove' }
+            if ($target.Stat.state -eq 'absent' -and -not $target.Stat.count) { $items += 'Remove' }
             foreach ($item in $items) {
                 $button = [Windows.Controls.Button]::new()
                 $button.Content = $words[$item]
@@ -296,6 +394,11 @@ function Show-Dialog($action, $target=$null) {
             $ui.DialogTitle.Text = $words.StopTitle -f $entry.Name
             $ui.DialogBody.Text = $words.StopBody -f $target.Stat.count
             $ui.Confirm.Content = $words.StopConfirm
+            if ($target.Stat.cleanup_only) {
+                $ui.DialogTitle.Text = $words.CleanTitle -f $entry.Name
+                $ui.DialogBody.Text = $words.CleanBody -f $target.Stat.count
+                $ui.Confirm.Content = $words.Clean
+            }
             if ($target.Stat.activity -in 'busy','unknown') {
                 $warning = if ($target.Stat.activity -eq 'busy') { $words.BusyWarning } else { $words.UnknownWarning }
                 $ui.DialogBody.Text = $warning + [Environment]::NewLine + [Environment]::NewLine + $ui.DialogBody.Text
@@ -412,6 +515,9 @@ function Initialize-Desktop {
     $script:filter = 'All'
     $script:model = $script:job = $script:queued = $script:pendingDialog = $null
     $script:lastUpdate = ''
+    Initialize-WindowBounds
+    $window.MinHeight = [Math]::Min($window.MinHeight,[Windows.SystemParameters]::WorkArea.Height)
+    $window.MinWidth = [Math]::Min($window.MinWidth,[Windows.SystemParameters]::WorkArea.Width)
     $window.Height = [Math]::Min($window.Height,[Windows.SystemParameters]::WorkArea.Height)
     $window.Width = [Math]::Min($window.Width,[Windows.SystemParameters]::WorkArea.Width)
     Add-Ribbon
@@ -427,9 +533,7 @@ function Initialize-Desktop {
     $ui.Maximize.Add_Click({
         $window.WindowState = if ($window.WindowState -eq 'Maximized') { 'Normal' } else { 'Maximized' }
     })
-    $window.Add_StateChanged({
-        $ui.Frame.Margin = if ($window.WindowState -eq 'Maximized') { '7' } else { '0' }
-    })
+    $window.Add_StateChanged({ Update-CaptionButtons })
     $ui.Language.Add_Click({
         $script:Locale = if ($Locale -eq 'fa') { 'en' } else { 'fa' }
         Set-Language

@@ -20,7 +20,7 @@ function Show-BackgroundStop($snapshot) {
     $entry = Select-V4Profile 'STOP BACKGROUND PROFILE'
     if (-not $entry) { return }
     $row = $snapshot.profiles | Where-Object { $_.id -ceq $entry.Id }
-    if ($row.state -ne 'background' -or $row.partial -or $row.roots -ne 1) {
+    if ($row.partial -or (-not $row.cleanup_only -and ($row.state -ne 'background' -or $row.roots -ne 1))) {
         throw 'Only a verified background profile can be stopped. Close the window and refresh first.'
     }
     Write-Host "Stop '$($entry.Name)' and its $($row.count) verified processes? Unfinished work can be lost." -ForegroundColor Yellow

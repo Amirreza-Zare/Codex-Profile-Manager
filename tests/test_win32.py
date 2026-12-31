@@ -20,6 +20,11 @@ class Win32Smoke(unittest.TestCase):
         values=memory._read_member(k,m)
         self.assertGreater(values['working'],0)
         self.assertGreater(values['private'],0)
-        self.assertGreater(memory._system(k)['total'],0)
+        system=memory._system(k)
+        self.assertGreater(system['total'],0)
+        self.assertGreater(system['commit_limit'],0)
+        self.assertEqual(system['commit_free'],max(0,system['commit_limit']-system['commit_used']))
+        if values['resident'] is not None:
+            self.assertLessEqual(values['resident'], values['working'])
 
 if __name__=='__main__': unittest.main()

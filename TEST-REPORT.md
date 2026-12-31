@@ -1,5 +1,15 @@
 # Codex Profile Manager test report
 
+## Profile memory, warnings and window controls
+
+The local Windows run passed 99 Python tests, 29 PowerShell launcher checks and 44 WPF checks. One additional symlink test required privileges unavailable on the test machine.
+
+- Fixtures cover private working sets, shared-memory fallback, PID reuse, conflicting paths and unknown ownership. A Windows test used three disposable processes, simulated profile metadata and real process handles. The target and its detached helper exited. The other process retained its original identity.
+- Simulated low RAM and low Windows commit triggered warnings independently. Tests cover cancelling a launch, focusing a running profile and clearing the dashboard warning after memory recovers.
+- English and Persian preview windows maximized inside the Windows work area and restored to their original size. The footer stayed above the taskbar and the middle button changed icons.
+
+The live two-profile test was interrupted before the final Stop check. The exit verification above used disposable processes.
+
 ## Auto-stop and the 15-second banner
 
 The Windows run passed 90 Python tests, 25 PowerShell launcher checks and 31 WPF checks. One symlink test required privileges unavailable on the test machine. The tests cover helper changes near the deadline, new work during a stability check, monitor recovery, longer accessibility settings and dismissal.

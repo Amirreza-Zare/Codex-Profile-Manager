@@ -181,11 +181,35 @@ function Open-SmartWindow($entry) {
     Write-ProfileWindowResult $entry $state
 }
 
+function Confirm-MemoryWarning($entry, $system, $language) {
+    # A launch warning is advisory. Default to No, before clearing any Stop
+    # flag or recording a new visit. The user can still choose to proceed.
+    $ram = '{0:0.00} GB' -f ($system.available / 1GB)
+    $commit = if ($system.commit_limit) { '{0:0.00} GB' -f ($system.commit_free / 1GB) } else { '--' }
+    if ($language -eq 'fa') {
+        $title = 'کمبود حافظه'
+        $message = "رم آزاد $ram | ظرفیت باقی‌مانده تا سقف تعهد ویندوز $commit" +
+            [Environment]::NewLine + 'ابتدا کارتان را ذخیره کنید و برنامه‌های اضافی را ببندید.' +
+            [Environment]::NewLine + "با این حال «$($entry.Name)» باز شود؟"
+    } else {
+        $title = 'Low memory'
+        $message = "Available RAM $ram | Remaining Windows commit $commit" +
+            [Environment]::NewLine + 'Save your work and close unused apps first.' +
+            [Environment]::NewLine + "Open '$($entry.Name)' anyway?"
+    }
+    $shell = New-Object -ComObject WScript.Shell
+    return ($shell.Popup($message,0,"Codex Profile Manager - $title",(4+48+256+4096)) -eq 6)
+}
+
 function Open-SmartProfile {
     $report = Invoke-ManagerEngine -CommandArgs @('memory-report')
     if (-not $report.smart.id) { throw 'No unambiguous profile. Open Codex Profile Manager to choose one.' }
     $target = @($script:profiles | Where-Object { $_.Id -ceq $report.smart.id })
     if ($target.Count -ne 1) { throw 'Profile selection changed. Please retry.' }
+    if ($report.system.warning) {
+        $choice = $report.profiles | Where-Object { $_.id -ceq $target[0].Id }
+        if ($choice.state -eq 'absent' -and -not (Confirm-MemoryWarning $target[0] $report.system $report.automatic.language)) { return }
+    }
     Launch-Profile $target[0] -smart
 }
 
@@ -217,7 +241,10 @@ function Launch-Profile($entry, $language='en', [string]$noticeRoot='', [switch]
             Open-ProfileWindow $entry -fromNotice $true
             return
         }
-        if ($status.stopped) {
+        if ($status.system.warning -and @(Get-ProfileDesktopProcesses $entry).Count -eq 0) {
+            # The warning explicitly names the account and asks to open it.
+            if (-not (Confirm-MemoryWarning $entry $status.system $language)) { return }
+        } elseif ($status.stopped) {
             # A shortcut or another launcher must not silently clear Stop.
             if (-not (Confirm-ProfileOpen $entry $language)) {
                 Write-Host 'The profile is still stopped.' -ForegroundColor Yellow

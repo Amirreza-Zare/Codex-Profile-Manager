@@ -48,7 +48,8 @@ def execute(args):
         return {'enabled':args.mode=='on'}
     if cmd=='profile-status':
         entry = registry.lookup(root,native,args.profile)
-        return {'stopped':policy.stopped(root,args.profile), 'activity':activity.check(entry)}
+        return {'stopped':policy.stopped(root,args.profile), 'activity':activity.check(entry),
+                'system':memory.launch_memory()}
     if cmd=='profiles': return registry.list_public(root,native)
     if cmd=='add-profile': return registry.add(root,native,args.name,args.file_storage)
     if cmd=='rename-profile': return registry.rename(root,native,args.profile,args.name)
@@ -72,7 +73,8 @@ def execute(args):
                     if state != 'idle' and state != args.acknowledge:
                         raise SafeError('A task started or activity is uncertain. Refresh and review before stopping.')
                 result = stop.background(profiles,args.profile,args.expected,before_exit=check_activity)
-                policy.record(root,args.profile,True,'manual')
+                if not result.get('cleanup_only'):
+                    policy.record(root,args.profile,True,'manual')
                 return result
             return memory.boost(profiles,args.profile)
     raise SafeError('Unsupported command.')

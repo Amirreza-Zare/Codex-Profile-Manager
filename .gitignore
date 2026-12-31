@@ -58,6 +58,8 @@
 /docs/screenshots/*
 !/docs/screenshots/dashboard-en.png
 !/docs/screenshots/dashboard-fa.png
+!/docs/screenshots/memory-warning-en.png
+!/docs/screenshots/memory-warning-fa.png
 !/docs/screenshots/smart-en.png
 !/docs/screenshots/smart-fa.png
 !/docs/screenshots/setup-en.png

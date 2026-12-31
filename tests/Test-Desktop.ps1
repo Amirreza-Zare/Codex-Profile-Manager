@@ -25,6 +25,36 @@ Check ($ui.Rows.Children[1].FindName('Stop').IsEnabled) 'Stop available for a kn
 Check ($ui.Rows.Children[2].FindName('Stop').Visibility -eq 'Collapsed') 'Stop hidden for a visible desktop'
 Check ($ui.Rows.Children[0].FindName('Stop').Visibility -eq 'Collapsed') 'Stop hidden when desktop absent'
 Check-Render 1030 706
+Check ($ui.MemoryWarning.Visibility -eq 'Collapsed') 'Normal memory needs no alert'
+$sampleSystem = $script:model.Data.system
+$script:model.Data.system = [pscustomobject]@{pressure=67; total=12GB; available=4GB; warning='commit'; commit_used=15752MB; commit_limit=16000MB; commit_free=248MB}
+Show-Dashboard
+Check ($ui.MemoryWarning.Visibility -eq 'Visible' -and $ui.MemoryWarningText.Text.Contains('248 MB')) 'Low commit warns even with ample available RAM'
+Click-Control $ui.Language
+Check ($ui.MemoryWarningText.Text.Contains($Persian.MemoryWarning.Split('.')[0])) 'Persian low memory alert'
+Check-Render 800 540
+Click-Control $ui.Language
+$script:model.Data.system = $sampleSystem
+Show-Dashboard
+Check ($ui.MemoryWarning.Visibility -eq 'Collapsed') 'Warning clears as memory recovers'
+Check ($ui.CodexValue.Text -eq (Format-Size 1531MB) -and $ui.BackgroundValue.Text -eq (Format-Size 684MB)) 'Dashboard totals use private working sets'
+Check ($ui.Rows.Children[1].FindName('Memory').Text -eq (Format-Size 684MB)) 'Rows use the same RAM metric as totals'
+Check ($ui.Rows.Children[1].FindName('Memory').ToolTip.Contains((Format-Size 1203MB))) 'Working set with shared pages available in tooltip'
+Click-Control $ui.Maximize
+Update-CaptionButtons
+Check ($ui.RestoreIcon.Visibility -eq 'Visible' -and $ui.MaximizeIcon.Visibility -eq 'Collapsed') 'Restore icon on maximize'
+Click-Control $ui.Maximize
+Update-CaptionButtons
+Check ($ui.RestoreIcon.Visibility -eq 'Collapsed' -and $ui.MaximizeIcon.Visibility -eq 'Visible') 'Maximize icon after restore'
+$script:model.Data.profiles[1] = [pscustomobject]@{id='sample-2';state='absent';count=1;measured=1;ram=1MB;working=10MB;private=8MB;roots=0;identity='sample';detached=1;cleanup_only=$true}
+Show-Dashboard
+Check ($ui.BackgroundValue.Text -eq (Format-Size 1MB) -and $ui.Rows.Children[1].FindName('Status').Text -eq $words.HelperOnly) 'Detached helper is still visible in RAM totals'
+Check ($ui.CodexDetail.Text -eq $words.ActiveOne -and $ui.BackgroundDetail.Text -eq $words.HelperOnly) 'Leftovers do not count as active desktops'
+Click-Control $ui.Rows.Children[1].FindName('Stop')
+Check ($ui.Confirm.Content -eq $words.Clean) 'Detached cleanup requires explicit review'
+Click-Control $ui.Cancel
+$script:model = Get-Sample
+Show-Dashboard
 Check ($ui.Rows.Children[2].FindName('SmartBadge').Visibility -eq 'Visible' -and $ui.Rows.Children[0].FindName('SmartBadge').Visibility -eq 'Collapsed') 'Only the current Smart target is marked'
 Click-Control $ui.Shortcuts
 Check ($ui.DialogBody.Text.Contains('Account3') -and $pendingDialog.Action -eq 'SmartLinks') 'Smart shortcut previews the selected profile'

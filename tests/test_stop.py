@@ -58,6 +58,34 @@ class BackgroundStopTests(TestCase):
         self.assertEqual([c.args[0] for c in self.k.TerminateProcess.call_args_list], [1100,1103,1102,1101])
         self.assertEqual(self.k.CloseHandle.call_count, 4)
 
+    def test_detached_handler_exits_with_profile_but_other_group_survives(self):
+        self.rows.append(dict(row(140,9,'--type=crashpad-handler','--user-data-dir='+DIR2,
+                                  '--database='+DIR2+r'\Crashpad'), detached=True))
+        self.expected = memory.group_identity(memory.assign_members(self.profiles,self.rows)['two'])
+        self.assertEqual(self.run_stop(), {'exited':5})
+        self.assertEqual(self.dead, {1100,1101,1102,1103,1140})
+
+    def test_cleanup_only_with_exact_detached_handler(self):
+        detached = dict(row(140,9,'--type=crashpad-handler','--user-data-dir='+DIR2,
+                            '--database='+DIR2+r'\Crashpad'), detached=True)
+        rows=self.other+[detached]
+        self.read.side_effect=[(rows,False),(rows,False),(self.other,False)]
+        self.expected=memory.group_identity(memory.assign_members(self.profiles,rows)['two'])
+        self.assertEqual(self.run_stop(), {'exited':1,'cleanup_only':True})
+        self.assertEqual(self.dead,{1140})
+
+    def test_visible_or_reconnected_helper_does_not_allow_cleanup(self):
+        detached = dict(row(140,9,'--type=crashpad-handler','--user-data-dir='+DIR2,
+                            '--database='+DIR2+r'\Crashpad'), detached=True)
+        rows=[detached]
+        self.expected=memory.group_identity(memory.assign_members(self.profiles,rows)['two'])
+        self.read.side_effect=[(rows,False)]
+        self.visible.return_value={140}
+        self.rejected()
+        self.visible.return_value=set()
+        self.read.side_effect=[(rows,False),([dict(detached,detached=False)],False)]
+        self.rejected()
+
     def test_natural_exit_skips_helpers(self):
         def natural(h, code):
             self.dead.update([1100,1101,1102,1103])
@@ -129,6 +157,50 @@ class BackgroundStopTests(TestCase):
 
 @unittest.skipUnless(os.name == 'nt', 'Windows handle test')
 class DisposableProcessTests(TestCase):
+    def test_scoped_cleanup_with_two_disposable_desktops(self):
+        # Only the three test-owned sleepers below can enter this snapshot.
+        # Use actual process identities, handles and waits with mock app paths.
+        k = memory._kernel()
+        def fixture():
+            proc = subprocess.Popen([sys.executable,'-I','-c','import time; time.sleep(25)'],
+                                    creationflags=subprocess.CREATE_NO_WINDOW)
+            self.addCleanup(proc.wait,5)
+            self.addCleanup(proc.terminate)
+            h = k.OpenProcess(0x1000,False,proc.pid)
+            self.assertTrue(h)
+            try:
+                return proc, windows._creation_timestamp(k,h)
+            finally:
+                k.CloseHandle(h)
+
+        one, a = fixture()
+        handler, b = fixture()
+        two, c = fixture()
+        profiles = [profile('two',DIR2),profile('three',DIR3)]
+        candidates = [
+            (one, row(one.pid,1,'--user-data-dir='+DIR2,creation=a)),
+            (handler, dict(row(handler.pid,9,'--user-data-dir='+DIR2,'--type=crashpad-handler',
+                               '--database='+DIR2+r'\Crashpad',creation=b),detached=True)),
+            (two, row(two.pid,1,'--user-data-dir='+DIR3,creation=c))]
+
+        def collect(_):
+            return [r for p,r in candidates if p.poll() is None],False
+
+        groups = memory.assign_members(profiles,collect(k)[0])
+        expected = memory.group_identity(groups['two'])
+        other = memory.group_identity(groups['three'])
+        with patch.object(memory,'_rows',side_effect=collect), \
+                patch.object(windows,'_package_family',return_value='OpenAI.Codex_example'), \
+                patch.object(memory,'_visible_pids',return_value={two.pid}):
+            result = stop.background(profiles,'two',expected)
+        self.assertEqual(result,{'exited':2})
+        self.assertIsNotNone(one.poll())
+        self.assertIsNotNone(handler.poll())
+        self.assertIsNone(two.poll())
+        remaining = memory.assign_members(profiles,collect(k)[0])
+        self.assertFalse(remaining['two'])
+        self.assertEqual(memory.group_identity(remaining['three']),other)
+
     def test_only_disposable_group_exits(self):
         # All three PIDs are our own sleeping test fixtures. Simulate only
         # attribution and package identity. Use real Windows handles and waits.

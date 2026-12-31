@@ -129,7 +129,12 @@
                         </Button>
                         <Border Height="22" Width="1" Background="#32323F" Margin="10,0"/>
                         <Button Name="Minimize" Style="{StaticResource Plain}" Width="43" AutomationProperties.Name="Minimize"><Path Style="{StaticResource Line}" Data="M1,6 H12" StrokeThickness="1.2"/></Button>
-                        <Button Name="Maximize" Style="{StaticResource Plain}" Width="43" AutomationProperties.Name="Maximize or restore"><Path Style="{StaticResource Line}" Data="M1,1 H11 V11 H1 Z" StrokeThickness="1.2"/></Button>
+                        <Button Name="Maximize" Style="{StaticResource Plain}" Width="43" Padding="0">
+                            <Grid Width="14" Height="14">
+                                <Path Name="MaximizeIcon" Style="{StaticResource Line}" Data="M2,2 H12 V12 H2 Z" StrokeThickness="1.2"/>
+                                <Path Name="RestoreIcon" Visibility="Collapsed" Style="{StaticResource Line}" Data="M1,4 H10 V13 H1 Z M4,4 V1 H13 V10 H10" StrokeThickness="1.2"/>
+                            </Grid>
+                        </Button>
                         <Button Name="Quit" Style="{StaticResource Plain}" Width="43" AutomationProperties.Name="Close"><Path Style="{StaticResource Line}" Data="M1,1 L11,11 M11,1 L1,11" StrokeThickness="1.3"/></Button>
                     </StackPanel>
                 </Grid>
@@ -143,7 +148,7 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="58"/>
                     </Grid.RowDefinitions>
-                    <Border Margin="30,24,30,0" CornerRadius="18" BorderThickness="1" BorderBrush="#3A3357" Height="148">
+                    <Border Name="MemorySummary" Margin="30,24,30,0" CornerRadius="18" BorderThickness="1" BorderBrush="#3A3357" Height="148">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.7">
                                 <GradientStop Color="#201E35" Offset="0"/><GradientStop Color="#1C1A2C" Offset=".55"/><GradientStop Color="#261D49" Offset="1"/>
@@ -214,7 +219,7 @@
                                 <StackPanel Orientation="Horizontal">
                                     <Button Name="All" Style="{StaticResource Plain}" Height="32"/>
                                     <Button Name="Running" Style="{StaticResource Plain}" Height="32"/>
-                                    <Button Name="Background" Style="{StaticResource Plain}" Height="32"/>
+                                    <Button Name="Background" Style="{StaticResource Plain}" Height="32" MinWidth="106"/>
                                 </StackPanel>
                             </Border>
                             <Button Name="Add" Style="{StaticResource Primary}" Margin="16,0,0,0" Height="40">
@@ -225,19 +230,29 @@
                             </Button>
                         </StackPanel>
                     </Grid>
-                    <Border Grid.Row="2" Margin="30,0,30,12" Name="Notice" Background="#28233C" CornerRadius="10" Visibility="Collapsed">
+                    <StackPanel Grid.Row="2">
+                    <Border Name="MemoryWarning" Margin="30,0,30,12" Padding="14,10" CornerRadius="10"
+                            Background="#30261C" BorderBrush="#604626" BorderThickness="1" Visibility="Collapsed">
+                        <DockPanel>
+                            <Path Style="{StaticResource Line}" Stroke="#FFC471" StrokeThickness="1.5" Margin="0,0,12,0"
+                                  Data="M9,1 L17,16 H1 Z M9,6 V10 M9,12.5 V13" VerticalAlignment="Center"/>
+                            <TextBlock Name="MemoryWarningText" Foreground="#FFDCAC" TextWrapping="Wrap" FontSize="13"/>
+                        </DockPanel>
+                    </Border>
+                    <Border Margin="30,0,30,12" Name="Notice" Background="#28233C" CornerRadius="10" Visibility="Collapsed">
                         <DockPanel Margin="16,4,4,4">
                             <Button DockPanel.Dock="Right" Name="Dismiss" Width="36" Height="32" Content="&#x2715;" Style="{StaticResource Plain}"/>
                             <TextBlock Name="NoticeText" VerticalAlignment="Center" Margin="0,6" TextWrapping="Wrap" Foreground="#E8DFFD"/>
                         </DockPanel>
                     </Border>
+                    </StackPanel>
                     <Grid Grid.Row="3" Margin="30,0,22,10" Name="ListArea">
                         <ScrollViewer Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Name="Rows" Margin="0,0,8,0"/>
                         </ScrollViewer>
                         <TextBlock Name="Empty" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{StaticResource Hint}"/>
                     </Grid>
-                    <Border Grid.Row="4" BorderBrush="#252634" BorderThickness="0,1,0,0" Background="#12131B">
+                    <Border Name="Footer" Grid.Row="4" BorderBrush="#252634" BorderThickness="0,1,0,0" Background="#12131B">
                         <Grid Margin="25,0">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Name="Refresh" Style="{StaticResource Plain}" Width="38" Padding="0">

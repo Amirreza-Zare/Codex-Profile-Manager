@@ -17,7 +17,8 @@ def _snapshot(k, profiles, key, expected):
     members = memory.assign_members(profiles, rows).get(key, [])
     if uncertain:
         raise SafeError(_INCOMPLETE)
-    if not expected or memory.group_identity(members) != expected or sum(m.root for m in members) != 1:
+    if (not expected or memory.group_identity(members) != expected or not members or
+            (sum(m.root for m in members) != 1 and not all(m.detached for m in members))):
         raise SafeError(_CHANGED)
     pids = {m.pid for m in members}
     # A nested desktop, conflicting flags or an ambiguous worker must not be
@@ -45,7 +46,8 @@ def _alive(k, handle, timeout=0):
 
 def _pin(k, stack, members):
     """Keep handles open across revalidation and exit, including orphaned children."""
-    root = next(m for m in members if m.root)
+    # A cleanup-only group contains verified, detached Crashpad handlers.
+    root = next((m for m in members if m.root), members[0])
     family = '_'.join(windows._DESKTOP_PATH.search(root.image).groups()).casefold()
     session = memory._session(k, os.getpid())
     handles = {}
@@ -78,7 +80,7 @@ def background(profiles, key, expected, *, before_exit=None):
     with ExitStack() as stack:
         members = _snapshot(k, profiles, key, expected)
         handles = _pin(k, stack, members)
-        root = next(m for m in members if m.root)
+        root = next((m for m in members if m.root), None)
         # Re-enumerate after acquiring every handle. No new targets are admitted.
         if set(_snapshot(k, profiles, key, expected)) != set(members):
             raise SafeError(_CHANGED)
@@ -88,9 +90,10 @@ def background(profiles, key, expected, *, before_exit=None):
         if before_exit is not None:
             before_exit()
         _check_windows(pids)
-        _end(k, handles[root.pid])
-        if _alive(k, handles[root.pid], 5000):
-            raise SafeError('Desktop exit was not confirmed. No helpers were stopped manually.')
+        if root:
+            _end(k, handles[root.pid])
+            if _alive(k, handles[root.pid], 5000):
+                raise SafeError('Desktop exit was not confirmed. No helpers were stopped manually.')
 
         # Give helpers a common grace period, then stop only pinned survivors.
         deadline = time.monotonic() + 1.5
@@ -105,4 +108,7 @@ def background(profiles, key, expected, *, before_exit=None):
         rows, uncertain = memory._rows(k)
         if uncertain or memory.assign_members(profiles, rows).get(key) or any(r['parent'] in pids for r in rows):
             raise SafeError('The original processes exited, but the final state is uncertain. Refresh and check again.')
-        return {'exited': len(handles)}
+        result = {'exited': len(handles)}
+        if not root:
+            result['cleanup_only'] = True
+        return result
